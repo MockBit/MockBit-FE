@@ -1,0 +1,128 @@
+/*
+ * 테마 색상 변수. 라이트 값은 기존에 각 CSS에 직접 적혀 있던 색과 같다.
+ * <html data-theme="dark">일 때 아래 다크 값으로 바뀐다 (Theme/ThemeContext.js).
+ */
+:root {
+    color-scheme: light;
+
+    /* 상단 내비게이션 높이. 각 화면의 위쪽 여백 계산에 쓴다. */
+    --navbar-height: 56px;
+
+    /* 배경 */
+    --color-bg: #ffffff;
+    --color-card: #ffffff;
+    --color-surface: #f5f5f5;
+    --color-surface-subtle: #f8f8f8;
+    --color-surface-hover: #e0e0e0;
+    --color-segment-active: #ffffff;
+    --color-control: #f0f0f0;
+    --color-control-hover: #d4d4d4;
+    --color-control-text: #000000;
+    --color-input-bg: #ffffff;
+    --color-input-text: #000000;
+    --color-border: #e0e0e0;
+    --color-border-strong: #dddddd;
+    --color-overlay: rgba(0, 0, 0, 0.4);
+
+    /* 글자 */
+    --color-text: #1a1a1a;
+    --color-text-strong: #000000;
+    --color-text-body: #333333;
+    --color-text-label: #555555;
+    --color-text-secondary: #666666;
+    --color-text-muted: #999999;
+
+    /* 버튼 */
+    --color-primary: #1a1a1a;
+    --color-primary-hover: #000000;
+    --color-on-primary: #ffffff;
+    --color-neutral: #dddddd;
+    --color-neutral-hover: #bbbbbb;
+    --color-on-neutral: #333333;
+    --color-on-neutral-muted: rgb(167, 162, 162);
+    --color-disabled: #bbbbbb;
+    --color-on-disabled: #ffffff;
+
+    /* 롱/숏, 수익/손실 */
+    --color-long: #26a69a;
+    --color-long-soft: #e0f7f5;
+    --color-long-tint: rgba(38, 166, 154, 0.1);
+    --color-short: #ef5350;
+    --color-short-hover: #d32f2f;
+    --color-short-soft: #ffebee;
+    --color-short-tint: rgba(239, 83, 80, 0.1);
+    --color-on-trade: #ffffff;
+
+    /* 주의(손절가, 청산가, 증거금 비율 경고) */
+    --color-warning: #c2410c;
+
+    /* 입력 검증 메시지 */
+    --color-success: green;
+    --color-error: red;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-bg: #121212;
+    --color-card: #1c1c1c;
+    --color-surface: #1f1f1f;
+    --color-surface-subtle: #1a1a1a;
+    --color-surface-hover: #2e2e2e;
+    --color-segment-active: #3a3a3a;
+    --color-control: #2a2a2a;
+    --color-control-hover: #3a3a3a;
+    --color-control-text: #e6e6e6;
+    --color-input-bg: #1c1c1c;
+    --color-input-text: #f2f2f2;
+    --color-border: #333333;
+    --color-border-strong: #3d3d3d;
+    --color-overlay: rgba(0, 0, 0, 0.6);
+
+    --color-text: #f2f2f2;
+    --color-text-strong: #ffffff;
+    --color-text-body: #d6d6d6;
+    --color-text-label: #b5b5b5;
+    --color-text-secondary: #a3a3a3;
+    --color-text-muted: #7d7d7d;
+
+    --color-primary: #f2f2f2;
+    --color-primary-hover: #ffffff;
+    --color-on-primary: #121212;
+    --color-neutral: #3a3a3a;
+    --color-neutral-hover: #4a4a4a;
+    --color-on-neutral: #e6e6e6;
+    --color-on-neutral-muted: #a8a8a8;
+    --color-disabled: #2e2e2e;
+    --color-on-disabled: #7d7d7d;
+
+    --color-long-soft: rgba(38, 166, 154, 0.18);
+    --color-long-tint: rgba(38, 166, 154, 0.18);
+    --color-short-hover: #f26f6c;
+    --color-short-soft: rgba(239, 83, 80, 0.18);
+    --color-short-tint: rgba(239, 83, 80, 0.18);
+
+    --color-warning: #f59e0b;
+
+    --color-success: #4ade80;
+    --color-error: #f87171;
+}
+
+body {
+    background-color: var(--color-bg);
+}
+
+/* 여러 화면이 같이 쓰는 글자색: 수익/손실, 롱/숏, 주의 */
+.text-profit,
+.text-long {
+    color: var(--color-long);
+}
+
+.text-loss,
+.text-short {
+    color: var(--color-short);
+}
+
+.text-warning {
+    color: var(--color-warning);
+}

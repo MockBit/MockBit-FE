@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
+import { apiUrl } from '../config';
 import './Login.css';
 
 const Login = () => {
@@ -16,7 +17,7 @@ const Login = () => {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:8080/api/users/login', { 
+      const response = await fetch(apiUrl('/api/users/login'), { 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userid, password }),
@@ -24,15 +25,15 @@ const Login = () => {
       });
 
       if (!response.ok) {
-        alert("아이디 또는 비밀번호가 일치하지 않습니다.");
-        throw new Error("아이디 또는 비밀번호를 확인해주세요.");
+        throw new Error("아이디 또는 비밀번호가 일치하지 않습니다.");
       }
       
       setIsLoggedIn(true);
       navigate('/');
       window.location.reload();
     } catch (err) {
-      setError(err.message);
+      // 서버에 닿지 못한 경우(네트워크 오류)는 따로 안내한다.
+      setError(err instanceof TypeError ? "서버에 연결하지 못했습니다. 잠시 후 다시 시도해주세요." : err.message);
     }
   };
 
@@ -66,6 +67,7 @@ const Login = () => {
               required 
             />
           </div>
+          {error && <p className="login-error" role="alert">{error}</p>}
           <motion.button className="login-button" type="submit">로그인</motion.button>
         </form>
         <motion.button className="signup-button" onClick={() => navigate('/signup')}>회원가입</motion.button>

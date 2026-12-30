@@ -1,0 +1,155 @@
+.leaderboard-page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 90px 1.5rem 3rem;
+    min-height: 100vh;
+    color: var(--color-text);
+}
+
+.leaderboard-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.leaderboard-note {
+    margin: 0 0 1.5rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.leaderboard-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.leaderboard-segment {
+    display: flex;
+    padding: 0.3rem;
+    border-radius: 8px;
+    background: var(--color-surface);
+}
+
+.leaderboard-segment button {
+    border: none;
+    padding: 0.5rem 1.1rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    transition: all 0.2s ease;
+}
+
+.leaderboard-segment button.active {
+    background-color: var(--color-segment-active);
+    color: var(--color-text);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.leaderboard-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-card);
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.leaderboard-table.is-loading {
+    opacity: 0.5;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+    padding: 0.8rem 1rem;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.leaderboard-table th {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.leaderboard-table th.sorted {
+    color: var(--color-text);
+}
+
+.leaderboard-table td {
+    font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.leaderboard-table .col-rank {
+    width: 4rem;
+    text-align: center;
+}
+
+.leaderboard-table .col-nickname {
+    text-align: left;
+}
+
+.leaderboard-table tr.is-me td {
+    background: var(--color-surface);
+    font-weight: 600;
+}
+
+.leaderboard-table tr.is-me td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.me-badge {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.leaderboard-profit {
+    color: var(--color-long);
+}
+
+.leaderboard-loss {
+    color: var(--color-short);
+}
+
+.leaderboard-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+.leaderboard-state p {
+    margin: 0;
+}
+
+.leaderboard-retry {
+    margin-top: 1rem;
+    padding: 0.5rem 1.2rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.leaderboard-retry:hover {
+    background: var(--color-surface-hover);
+}

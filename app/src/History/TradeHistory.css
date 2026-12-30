@@ -1,0 +1,134 @@
+.history-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 90px 1.5rem 3rem;
+    min-height: 100vh;
+    color: var(--color-text);
+}
+
+.history-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.history-note {
+    margin: 0 0 1.5rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.history-section-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.history-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-card);
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.history-table.is-loading {
+    opacity: 0.5;
+}
+
+.history-table th,
+.history-table td {
+    padding: 0.8rem 1rem;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.history-table th {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.history-table td {
+    font-variant-numeric: tabular-nums;
+}
+
+.history-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.history-table .col-text {
+    text-align: left;
+}
+
+.history-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+.history-state p {
+    margin: 0;
+}
+
+.history-action {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: 0.5rem 1.2rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.history-action:hover {
+    background: var(--color-surface-hover);
+}
+
+.history-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.history-page-button {
+    padding: 0.5rem 1.1rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.history-page-button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+}
+
+.history-page-button:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+}
+
+.history-page-info {
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.history-total {
+    margin-left: 0.75rem;
+    color: var(--color-text-secondary);
+}

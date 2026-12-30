@@ -1,0 +1,250 @@
+/* 거래 통계: 기간 선택, 요약 카드, 누적 실현 손익 그래프 */
+.trade-stats {
+    margin-bottom: 2.5rem;
+}
+
+.stats-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.stats-period {
+    display: flex;
+    padding: 0.25rem;
+    border-radius: 8px;
+    background: var(--color-surface);
+}
+
+.stats-period button {
+    padding: 0.4rem 1rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.stats-period button.active {
+    background: var(--color-segment-active);
+    color: var(--color-text);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.stats-filter-note {
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+}
+
+.stats-body.is-loading {
+    opacity: 0.5;
+}
+
+.stat-tiles {
+    margin: 0 0 1rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 1100px) {
+    .stat-tiles {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .stat-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.stat-tile {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-card);
+}
+
+.stat-tile dt {
+    margin-bottom: 0.35rem;
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+}
+
+.stat-tile dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.stat-tile dd.stat-tile-sub {
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.stats-chart-card {
+    padding: 1rem 1rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-card);
+}
+
+.stats-chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.stats-chart-header h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.stats-chart-unit {
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.stats-view-toggle {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.stats-view-toggle:hover {
+    background: var(--color-surface-hover);
+}
+
+.stats-table-wrap {
+    max-height: 320px;
+    overflow: auto;
+}
+
+/* 그래프 색: 한 가지 계열 색만 쓰고, 글자는 글자색을 쓴다. */
+.viz-root {
+    --series-1: #257de0;
+}
+
+:root[data-theme='dark'] .viz-root {
+    --series-1: #338ced;
+}
+
+.profit-chart {
+    position: relative;
+    height: 260px;
+}
+
+.profit-chart svg {
+    display: block;
+    outline: none;
+}
+
+.profit-chart svg:focus-visible {
+    outline: 2px solid var(--color-text-secondary);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.profit-chart-grid {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.profit-chart-baseline {
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+}
+
+.profit-chart-tick {
+    fill: var(--color-text-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.profit-chart-area {
+    fill: var(--series-1);
+    opacity: 0.1;
+}
+
+.profit-chart-line {
+    fill: none;
+    stroke: var(--series-1);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.profit-chart-dot {
+    fill: var(--series-1);
+    stroke: var(--color-card);
+    stroke-width: 2;
+}
+
+.profit-chart-end-label {
+    fill: var(--color-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.profit-chart-crosshair {
+    stroke: var(--color-text-secondary);
+    stroke-width: 1;
+}
+
+.profit-chart-tooltip {
+    position: absolute;
+    top: 4px;
+    z-index: 1;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-card);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.profit-chart-tooltip-date {
+    margin-bottom: 0.35rem;
+    color: var(--color-text-secondary);
+}
+
+.profit-chart-tooltip-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin-top: 0.3rem;
+}
+
+.profit-chart-tooltip-row strong {
+    font-size: 0.9rem;
+    color: var(--color-text);
+}
+
+.profit-chart-tooltip-row span {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--color-text-secondary);
+}
+
+.profit-chart-key {
+    display: inline-block;
+    width: 12px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--series-1);
+}

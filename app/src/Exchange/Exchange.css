@@ -1,497 +1,733 @@
-.container {
-    max-width: 100%;
-    margin: 0;
-    padding: 50px 0.6rem 0 0.6rem;
+/* 거래 화면: 상단 시세 바 / 차트 + 주문 패널 / 포지션·주문 탭 */
+.exchange-page {
     min-height: 100vh;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 0;
-    background-color: #ffffff;
-    color: #1a1a1a;
-}
-
-.left-section {
-    width: 75%;
+    padding: calc(var(--navbar-height) + 0.75rem) 0.75rem 1.5rem;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 0.75rem;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-size: 0.9rem;
 }
 
-.chart-section {
-    padding: 0;
+.exchange-panel {
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-card);
+}
+
+.exchange-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-areas:
+        'chart order'
+        'account order';
+    /* 주문 패널이 더 길 때 남는 높이는 아래쪽(포지션·주문 탭)이 가져간다. */
+    grid-template-rows: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.exchange-chart {
+    grid-area: chart;
+    min-width: 0;
+}
+
+.exchange-order {
+    grid-area: order;
+}
+
+.exchange-account {
+    grid-area: account;
+    min-width: 0;
+}
+
+@media (max-width: 960px) {
+    .exchange-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-template-areas:
+            'chart'
+            'order'
+            'account';
+    }
+}
+
+/* 시세 바 */
+.ticker-bar {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    height: 60vh;
-    margin: 0;
+    gap: 2rem;
+    padding: 0.7rem 1rem;
+    overflow-x: auto;
+    white-space: nowrap;
 }
 
-.position-orders-section {
+.ticker-symbol {
     display: flex;
     flex-direction: column;
-    height: 40vh;
-    gap: 0;
+    gap: 0.1rem;
 }
 
-.order-section {
-    width: 25%;
+.ticker-symbol strong {
+    font-size: 1.05rem;
+}
+
+.ticker-symbol span,
+.ticker-label {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+}
+
+.ticker-price {
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.ticker-item {
     display: flex;
     flex-direction: column;
-    background: #ffffff;
-    padding: 1rem;
-    border-radius: 0;
-    height: 100vh;
-    box-shadow: none;
-    margin: 0;
+    gap: 0.1rem;
 }
 
-.chart-box {
-    background: white;
-    padding: 1rem;
-    border-radius: 0;
-    box-shadow: none;
-    width: 100%;
-    height: 100%;
-    margin: 0;
+.ticker-value {
+    font-variant-numeric: tabular-nums;
 }
 
-.kline-chart {
-    width: 100%;
-    height: 85%;
+/* 차트 */
+.chart-panel {
+    padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.chart-toolbar {
+    display: flex;
+    align-items: center;
+    padding-bottom: 0.5rem;
 }
 
 .timeframe-selector {
     display: flex;
-    justify-content: flex-start;
-    gap: 0.6rem;
-    margin-bottom: 0.5rem;
+    gap: 0.25rem;
+    flex-wrap: wrap;
 }
 
 .timeframe-selector button {
-    background-color: #f0f0f0;
+    padding: 0.3rem 0.65rem;
     border: none;
-    padding: 0.3rem 0.6rem;
-    font-size: 0.7rem;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
     cursor: pointer;
-    border-radius: 5px;
-    transition: background 0.3s ease, color 0.3s ease;
-}
-
-.timeframe-selector button.active {
-    background-color: #1a1a1a;
-    color: white;
 }
 
 .timeframe-selector button:hover {
-    background-color: #d4d4d4;
+    background: var(--color-surface-hover);
 }
 
-.tab-container {
-    display: flex;
-    border-bottom: 1px solid #e0e0e0;
-}
-
-.tab-button {
-    flex: 1;
-    padding: 0.5rem;
-    background: #f5f5f5;
-    border: none;
-    cursor: pointer;
-    font-size: 0.9rem;
-    transition: background 0.3s ease;
-    text-align: center;
-}
-
-.tab-button.active {
-    background: #ffffff;
-    border-bottom: 2px solid #1a1a1a;
+.timeframe-selector button.active {
+    background: var(--color-surface);
+    color: var(--color-text-strong);
     font-weight: 600;
 }
 
-.tab-button:hover {
-    background: #e0e0e0;
+.kline-chart {
+    width: 100%;
+    height: 52vh;
+    min-height: 360px;
 }
 
-.tab-content {
-    background: white;
-    padding: 0.5rem;
-    flex: 1;
-    overflow-y: auto;
-    margin: 0;
-    text-align: center;
+/* 주문 패널 */
+.order-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1rem;
 }
 
-.order-type, .position-selector {
+.order-balance {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.order-balance > div {
     display: flex;
     justify-content: space-between;
-    width: 100%;
-    margin-bottom: 1rem;
-    background: #f5f5f5;
-    padding: 0.3rem;
-    border-radius: 8px;
+    align-items: baseline;
 }
 
-.order-type button, 
-.position-selector button {
-    width: 48%;
-    border: none;
-    padding: 0.6rem 1rem;
-    font-size: 0.95rem;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: all 0.2s ease;
-    background: transparent;
-    color: #666;
+.order-balance-label {
+    color: var(--color-text-secondary);
 }
 
-.order-type button.active, 
-.position-selector button.active {
-    background-color: #ffffff;
-    color: #1a1a1a;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.input-group {
-    margin-bottom: 1rem;
-    width: 100%;
-}
-
-.input-group label {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-    color: #666;
-}
-
-.input-group input {
-    width: 100%;
-    padding: 0.8rem;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
+.order-balance-value {
     font-size: 1rem;
+    font-variant-numeric: tabular-nums;
 }
 
-.leverage-slider {
+.recharge-button {
     width: 100%;
-    margin: 1rem 0;
-}
-
-.leverage-display {
+    padding: 0.5rem 0.75rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 0.5rem;
+    gap: 0.5rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.recharge-button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+}
+
+.recharge-button:disabled {
+    cursor: not-allowed;
+    color: var(--color-text-muted);
+}
+
+.recharge-count {
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+}
+
+.side-selector,
+.segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 8px;
+    background: var(--color-surface);
+}
+
+.side-selector button,
+.segmented button {
+    padding: 0.5rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.segmented button.active {
+    background: var(--color-segment-active);
+    color: var(--color-text-strong);
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.side-selector button.active {
+    color: var(--color-on-trade);
+    font-weight: 600;
+}
+
+.side-selector .side-long.active {
+    background: var(--color-long);
+}
+
+.side-selector .side-short.active {
+    background: var(--color-short);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.field label,
+.field-title {
+    font-size: 0.8rem;
+    color: var(--color-text-label);
+}
+
+.field-input {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-input-bg);
+}
+
+.field-input:focus-within {
+    border-color: var(--color-text-secondary);
+}
+
+.field-input input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.55rem 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--color-input-text);
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.field-unit {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.field-action {
+    flex-shrink: 0;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text-body);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.field-action:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+}
+
+.field-action:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+}
+
+.field-static {
+    padding: 0.55rem 0.6rem;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: 6px;
+    color: var(--color-text-secondary);
+}
+
+.field-hint {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+}
+
+.percent-buttons {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.percent-buttons button {
+    flex: 1;
+    padding: 0.3rem 0;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text-body);
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.percent-buttons button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+}
+
+.percent-buttons button.active {
+    border-color: var(--color-text-secondary);
+    color: var(--color-text-strong);
+    font-weight: 600;
+}
+
+.percent-buttons button:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+}
+
+.leverage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
 .leverage-value {
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: #1a1a1a;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem;
+    font-weight: 600;
 }
 
 .leverage-input {
-    width: 80px;
-    padding: 0.3rem;
-    border: 1px solid #e0e0e0;
+    width: 3.5rem;
+    padding: 0.2rem 0.3rem;
+    border: 1px solid var(--color-border-strong);
     border-radius: 4px;
-    font-size: 1rem;
-    text-align: center;
-}
-
-input[type="range"] {
-    -webkit-appearance: none;
-    width: 100%;
-    height: 4px;
-    background: #e0e0e0;
-    border-radius: 2px;
-    outline: none;
-    margin: 1rem 0;
-}
-
-input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    background: #1a1a1a;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.trade-buttons {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    margin-top: 0.1rem;
-    gap: 1rem;
-}
-
-.trade-buttons button {
-    width: 48%;
-    padding: 0.8rem;
-    font-size: 1rem;
-    border-radius: 8px;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-weight: 600;
-}
-
-.buy-button {
-    background: #26a69a;
-    color: white;
-}
-
-.sell-button {
-    background: #ef5350;
-    color: white;
-}
-
-.order-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 0.5rem 0;
-}
-
-.order-card {
-    background-color: #ffffff;
-    border: 1px solid #ddd;
-    border-left: 4px solid #26a69a;
-    border-radius: 8px;
-    padding: 0.8rem;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    transition: box-shadow 0.2s ease;
-}
-
-.order-card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-}
-
-.order-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.6rem;
-}
-
-.order-tag {
-    font-weight: bold;
-    padding: 0.2rem 0.6rem;
-    border-radius: 12px;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-}
-
-.order-tag.long {
-    background: #e0f7f5;
-    color: #26a69a;
-}
-
-.order-tag.short {
-    background: #ffebee;
-    color: #ef5350;
-}
-
-.order-time {
-    font-size: 0.85rem;
-    color: #999;
-}
-
-.order-card-body {
+    background: var(--color-input-bg);
+    color: var(--color-input-text);
     font-size: 0.9rem;
-    color: #333;
-    line-height: 1.6;
-}
-
-.order-card-footer {
-    margin-top: 1rem;
     text-align: right;
 }
 
-.order-item {
-    background: #f8f9fa;
-    padding: 0.8rem;
-    border-radius: 8px;
-    border: 1px solid #e0e0e0;
-    margin-bottom: 0.8rem;
+.leverage-range {
+    width: 100%;
+    accent-color: var(--color-primary);
 }
 
-.order-item-header {
+.tp-sl-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.4rem;
+}
+
+.order-summary {
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border-radius: 6px;
+    background: var(--color-surface-subtle);
+    font-size: 0.82rem;
+}
+
+.order-summary > div {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 0.5rem;
+    gap: 1rem;
 }
 
-.order-type-tag {
-    font-size: 0.85rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 4px;
-    font-weight: 500;
+.order-summary dt {
+    color: var(--color-text-secondary);
 }
 
-.order-type-tag.long {
-    background: rgba(38, 166, 154, 0.1);
-    color: #26a69a;
+.order-summary dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
-.order-type-tag.short {
-    background: rgba(239, 83, 80, 0.1);
-    color: #ef5350;
-}
-
-.order-details {
-    font-size: 0.9rem;
-    color: #666;
-}
-
-.order-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 0.8rem;
-}
-
-.order-actions button {
-    padding: 0.4rem 0.8rem;
-    border-radius: 6px;
+.order-submit {
+    padding: 0.8rem;
     border: none;
-    font-size: 0.85rem;
+    border-radius: 6px;
+    color: var(--color-on-trade);
+    font-size: 1rem;
+    font-weight: 600;
     cursor: pointer;
 }
 
-.edit-button {
-    background: #f5f5f5;
-    color: #1a1a1a;
+.order-submit.long {
+    background: var(--color-long);
 }
 
-.cancel-button {
-    background: #ffebee;
-    color: #ef5350;
-    border: 1px #ef5350;
-    border-radius: 4px;
+.order-submit.short {
+    background: var(--color-short);
 }
 
-.position-item {
-    background: #f8f9fa;
-    padding: 0.8rem;
+.order-submit:hover:not(:disabled) {
+    filter: brightness(0.94);
+}
+
+.order-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* 포지션 / 미체결 주문 / 최근 체결 탭 */
+.account-tab-list {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.account-tab {
+    padding: 0.75rem 0.75rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.account-tab:hover {
+    color: var(--color-text-strong);
+}
+
+.account-tab.active {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-text-strong);
+    font-weight: 600;
+}
+
+.account-tab-count {
+    margin-left: 0.35rem;
+    padding: 0 0.4rem;
     border-radius: 8px;
-    border: 1px solid #e0e0e0;
-    margin-bottom: 0.8rem;
+    background: var(--color-surface);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.socket-status {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: var(--color-warning);
+}
+
+.account-tab-panel {
+    min-height: 150px;
+}
+
+.account-empty {
+    margin: 0;
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+.account-empty a,
+.account-more {
+    color: var(--color-text);
+}
+
+.account-more {
+    display: block;
+    padding: 0.6rem 1rem 0.8rem;
+    font-size: 0.82rem;
+    text-align: right;
+}
+
+.account-table-wrap {
+    overflow-x: auto;
+}
+
+.account-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.account-table th,
+.account-table td {
+    padding: 0.65rem 0.75rem;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.account-table th {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+}
+
+.account-table td {
+    font-variant-numeric: tabular-nums;
+}
+
+.account-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.account-table .col-text {
+    text-align: left;
+}
+
+.cell-sub {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    opacity: 0.85;
+}
+
+.side-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.side-badge.long {
+    background: var(--color-long-tint);
+    color: var(--color-long);
+}
+
+.side-badge.short {
+    background: var(--color-short-tint);
+    color: var(--color-short);
+}
+
+.margin-ratio {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
+    gap: 0.3rem;
+    max-width: 110px;
 }
 
-.balance-info {
-    margin: 10px 0;
-    padding: 10px;
-    background-color: #ffffff;
-    border-radius: 5px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.margin-ratio-bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-surface-hover);
+    overflow: hidden;
 }
 
-.balance-info label {
-    font-weight: bold;
+.margin-ratio-bar > div {
+    height: 100%;
+    background: var(--color-long);
 }
 
-.balance-info span {
-    color: #333;
+.margin-ratio.caution .margin-ratio-bar > div {
+    background: var(--color-warning);
+}
+
+.margin-ratio.danger {
+    color: var(--color-short);
+    font-weight: 600;
+}
+
+.margin-ratio.danger .margin-ratio-bar > div {
+    background: var(--color-short);
+}
+
+.liquidation-warning {
+    margin: 0;
+    padding: 0.6rem 1rem;
+    background: var(--color-short-tint);
+    color: var(--color-short);
+    font-size: 0.85rem;
+    font-weight: 600;
 }
 
 .position-card {
-    background-color: #ffffff;
-    padding: 1rem;
-    border-radius: 8px;
-    border-left: 4px solid #ccc;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    transition: box-shadow 0.2s ease;
+    padding: 0.9rem 1rem 1rem;
 }
 
-.position-card.long {
-    border-color: #26a69a;
+.position-card .liquidation-warning {
+    margin: -0.9rem -1rem 0.9rem;
 }
 
-.position-card.short {
-    border-color: #ef5350;
+.position-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
 }
 
-.position-card h4 {
-    margin: 0 0 0.5rem 0;
-    font-size: 1.1rem;
-    color: #1a1a1a;
+.position-pnl {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.position-pnl strong {
+    font-size: 1.15rem;
+}
+
+.position-pnl-label {
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
+}
+
+.position-header .row-actions {
+    margin-left: auto;
 }
 
 .position-metrics {
-    font-size: 0.95rem;
-    color: #333;
-    line-height: 1.6;
+    margin: 0.9rem 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.9rem 1rem;
 }
 
-.position-metrics span {
-    font-weight: 600;
-    color: #666;
-    margin-right: 0.4rem;
+.position-metrics dt {
+    margin-bottom: 0.2rem;
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
 }
 
-.sell-position-button {
-    margin-top: 1rem;
-    background-color: #ef5350;
-    color: white;
-    border: none;
-    padding: 0.6rem 1.2rem;
-    border-radius: 6px;
+.position-metrics dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.row-actions {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.row-actions button {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.8rem;
     cursor: pointer;
-    font-size: 0.95rem;
 }
 
-.sell-position-button:hover {
-    background-color: #d32f2f;
+.row-actions button:hover {
+    background: var(--color-surface-hover);
 }
 
+.row-actions button.danger {
+    border-color: var(--color-short);
+    color: var(--color-short);
+}
+
+/* 창(청산, 익절·손절, 충전) */
 .modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.4);
+    inset: 0;
+    z-index: 2000;
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 999;
+    padding: 1rem;
+    background: var(--color-overlay);
 }
 
 .modal-content {
-    background: white;
-    padding: 2rem;
     width: 400px;
-    max-width: 90%;
+    max-width: 100%;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: 1.5rem;
     border-radius: 8px;
+    background: var(--color-card);
+    color: var(--color-text);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-    animation: fadeIn 0.3s ease;
+    animation: modal-in 0.2s ease;
 }
 
 .modal-content h3 {
-    margin-bottom: 1rem;
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+}
+
+.modal-content form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
 }
 
 .modal-buttons {
     display: flex;
-    justify-content: space-between;
-    margin-top: 1.5rem;
     gap: 0.5rem;
+    margin-top: 0.5rem;
 }
 
-@keyframes fadeIn {
+@keyframes modal-in {
     from {
         opacity: 0;
-        transform: translateY(-20px);
+        transform: translateY(-12px);
     }
     to {
         opacity: 1;
@@ -499,12 +735,74 @@ input[type="range"]::-webkit-slider-thumb {
     }
 }
 
-.profit-positive {
-    color: #26a69a;
+.modal-primary-button,
+.modal-secondary-button {
+    padding: 0.7rem 1rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.modal-primary-button {
+    flex: 1;
+    border: none;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.modal-primary-button:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.modal-primary-button:disabled {
+    background: var(--color-disabled);
+    color: var(--color-on-disabled);
+    cursor: not-allowed;
+}
+
+.modal-secondary-button {
+    border: 1px solid var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text);
+}
+
+/* 광고 보고 충전 */
+.ad-placeholder {
+    height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+}
+
+.ad-placeholder strong {
+    font-size: 1rem;
+    color: var(--color-text);
+}
+
+.recharge-summary {
+    margin: 1rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-text-body);
+}
+
+.recharge-result {
+    margin: 0.8rem 0 0;
+    font-size: 0.9rem;
     font-weight: 600;
 }
 
-.profit-negative {
-    color:  #ef5350;
-    font-weight: 600;
+.recharge-result.success {
+    color: var(--color-success);
+}
+
+.recharge-result.error {
+    color: var(--color-error);
 }

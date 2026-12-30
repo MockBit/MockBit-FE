@@ -1,18 +1,22 @@
 import React, { useContext } from 'react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
-import { Github } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Github, Moon, Sun } from 'lucide-react';
 import './Navbar.css';
 import { AuthContext } from '../Login/AuthContext';
+import { ThemeContext } from '../Theme/ThemeContext';
+import { apiUrl } from '../config';
 
 const Navbar = () => {
   const navigate = useNavigate();
   const authContext = useContext(AuthContext);
   const { isLoggedIn, setIsLoggedIn } = authContext;
+  const { theme, toggleTheme } = useContext(ThemeContext);
+  const themeToggleLabel = theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환';
 
   const handleLogout = async () => {
     try {
-      await fetch('http://localhost:8080/api/users/logout', {
+      await fetch(apiUrl('/api/users/logout'), {
         method: 'POST',
         credentials: 'include',
       });
@@ -29,15 +33,25 @@ const Navbar = () => {
     <header className="header">
       <h1 className="logo" onClick={() => navigate('/')}>MockBit</h1>
       <nav className="nav">
-        <Link to="/exchange" className="nav-link">거래소</Link>
-        <Link to="#" className="nav-link">투자내역</Link>
-        <Link to="#" className="nav-link">랭킹</Link>
+        <NavLink to="/exchange" className="nav-link">거래소</NavLink>
+        <NavLink to="/history" className="nav-link">투자내역</NavLink>
+        <NavLink to="/leaderboard" className="nav-link">랭킹</NavLink>
 
         {isLoggedIn ? (
           <button className="nav-link" onClick={handleLogout}>로그아웃</button>
         ) : (
           <Link to="/login" className="nav-link">로그인</Link>
         )}
+
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={toggleTheme}
+          aria-label={themeToggleLabel}
+          title={themeToggleLabel}
+        >
+          {theme === 'dark' ? <Sun size={22} /> : <Moon size={22} />}
+        </button>
 
         <motion.a 
           href="https://github.com/MockBit"

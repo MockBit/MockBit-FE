@@ -1,32 +1,39 @@
+/* 상단 고정 내비게이션. 높이는 theme.css의 --navbar-height를 쓴다. */
 .header {
-    width: 100%;
-    padding: 1rem 0;
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    background-color: #ffffff;
     z-index: 1000;
+    height: var(--navbar-height);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-bg);
 }
 
 .logo {
-    font-size: 1.5rem;
-    font-weight: 500;
-    color: #1a1a1a;
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--color-text);
     cursor: pointer;
-    margin-left: 2rem;
 }
 
 .nav {
     display: flex;
-    gap: 1.5rem;
+    gap: 1.25rem;
     align-items: center;
-    margin-right: 2rem;
+    white-space: nowrap;
 }
 
 .nav-link {
+    padding: 0;
     text-decoration: none;
-    color: #666;
+    color: var(--color-text-secondary);
     font-size: 0.9rem;
     transition: color 0.3s ease;
     background: none;
@@ -34,16 +41,58 @@
     cursor: pointer;
 }
 
-.nav-link:hover {
-    color: #000;
+.nav-link:hover,
+.nav-link.active {
+    color: var(--color-text-strong);
+}
+
+.nav-link.active {
+    font-weight: 600;
 }
 
 .github-link {
     display: flex;
-    color: #666;
+    color: var(--color-text-secondary);
     transition: color 0.3s ease;
 }
 
 .github-link:hover {
-    color: #000;
+    color: var(--color-text-strong);
+}
+
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: color 0.3s ease;
+}
+
+.theme-toggle:hover {
+    color: var(--color-text-strong);
+}
+
+@media (max-width: 480px) {
+    .header {
+        padding: 0 0.75rem;
+    }
+
+    .logo {
+        font-size: 1.1rem;
+    }
+
+    .nav {
+        gap: 0.75rem;
+    }
+
+    .nav-link {
+        font-size: 0.8rem;
+    }
+
+    .github-link {
+        display: none;
+    }
 }
