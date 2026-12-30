@@ -4,12 +4,19 @@ import { positionClass, positionLabel } from '../History/tradeFormat';
 
 const ORDER_SIDE_LABELS = { BUY: '진입', SELL: '청산' };
 
+const isCloseOrder = (order) => order.sellOrBuy === 'SELL';
+
 // 진입 주문은 주문 금액(증거금), 청산 주문은 수량으로 낸다.
+// 청산 주문에도 orderPrice(수량 × 주문가)가 오므로, 청산이면 수량을 먼저 쓴다.
 const orderSize = (order) => {
-    if (hasValue(order.orderPrice) && Number(order.orderPrice) > 0) return formatWon(order.orderPrice);
-    if (hasValue(order.btcAmount)) return `${formatBtc(order.btcAmount)} BTC`;
-    return EMPTY;
+    const amount = hasValue(order.btcAmount) ? `${formatBtc(order.btcAmount)} BTC` : null;
+    const price = hasValue(order.orderPrice) && Number(order.orderPrice) > 0 ? formatWon(order.orderPrice) : null;
+    const [first, second] = isCloseOrder(order) ? [amount, price] : [price, amount];
+    return first || second || EMPTY;
 };
+
+// 청산 주문의 leverage는 항상 1이라 의미가 없어 표시하지 않는다.
+const orderLeverage = (order) => (!isCloseOrder(order) && hasValue(order.leverage) ? `${order.leverage}x` : EMPTY);
 
 // 미체결 지정가 주문 목록. 취소는 한 번 더 확인한 뒤에 요청한다.
 const OpenOrdersTable = ({ orders, onCancel }) => {
@@ -39,7 +46,7 @@ const OpenOrdersTable = ({ orders, onCancel }) => {
                             <td className={`col-text ${positionClass(order.position)}`}>{positionLabel(order.position)}</td>
                             <td>{formatNumber(order.price)}</td>
                             <td>{orderSize(order)}</td>
-                            <td>{hasValue(order.leverage) ? `${order.leverage}x` : EMPTY}</td>
+                            <td>{orderLeverage(order)}</td>
                             <td className="col-text">
                                 {confirmingId === order.id ? (
                                     <div className="row-actions">
