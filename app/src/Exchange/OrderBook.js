@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CURRENCY_CODE, EMPTY, formatPrice, profitClass } from '../format';
 import { subscribeMarket } from './marketSocket';
+import { priceStepOf } from './tradingMath';
 
 // 한쪽에 보여 주는 호가 단계 수. 화면이 좁으면 CSS가 현재가에 가까운 단계만 남긴다.
 const LEVELS = 10;
@@ -44,7 +45,9 @@ const BookSide = ({ side, label, levels, maxSize, market, onPickPrice }) => (
 
 // market 종목의 호가창. 서버가 주는 호가(매도·매수 각 LEVELS단계)를 보여 주고, 행을 누르면 onPickPrice(가격)를 부른다.
 // ticker는 거래 화면의 시세({ price, changeRate })이며 가운데에 현재가로 보여 준다.
-const OrderBook = ({ market, ticker, onPickPrice }) => {
+// pickTarget은 고른 가격이 들어갈 칸의 이름("주문 가격", "종료 가격")이고, 넣을 곳이 없으면 null이다.
+// 호가의 가격 간격(가격 단위)이 바뀌면 onPriceStep(단위)을 부른다. 호가를 받기 전에는 null이다.
+const OrderBook = ({ market, ticker, pickTarget, onPickPrice, onPriceStep }) => {
     const [book, setBook] = useState(null);
 
     useEffect(() => {
@@ -65,6 +68,16 @@ const OrderBook = ({ market, ticker, onPickPrice }) => {
         };
     }, [market.symbol]);
 
+    const priceStep = book
+        ? priceStepOf(
+              book.asks.concat(book.bids).map((level) => level.price),
+              market.priceDecimals
+          )
+        : null;
+    useEffect(() => {
+        onPriceStep(priceStep);
+    }, [priceStep, onPriceStep]);
+
     // 잔량 막대는 보이는 단계 중 가장 큰 잔량을 100%로 잡는다.
     const maxSize = book ? Math.max(...book.asks.concat(book.bids).map((level) => level.size), 0) || 1 : 1;
 
@@ -72,7 +85,7 @@ const OrderBook = ({ market, ticker, onPickPrice }) => {
         <div className="orderbook">
             <div className="orderbook-title">
                 <strong>호가</strong>
-                <span>가격을 누르면 지정가에 입력됩니다</span>
+                {pickTarget && <span>누르면 {pickTarget}에 입력됩니다</span>}
             </div>
             {book ? (
                 <div className="orderbook-body">

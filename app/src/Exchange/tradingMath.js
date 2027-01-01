@@ -51,5 +51,30 @@ export const portionOfQuantity = (quantity, percent, decimals) => {
     return (Math.floor((units * percent) / 100) / scale).toFixed(decimals);
 };
 
+const greatestCommonDivisor = (a, b) => {
+    let [x, y] = [a, b];
+    while (y !== 0) [x, y] = [y, x % y];
+    return x;
+};
+
+// 호가에 나온 가격들에서 가격 단위를 구한다: 이웃한 가격 차이들의 최대공약수 (BTC라면 1,000).
+// 소수 가격도 다루도록 종목의 소수 자릿수(decimals)만큼 키운 정수로 계산한다. 가격이 둘 미만이면 null.
+export const priceStepOf = (prices, decimals) => {
+    const scale = 10 ** decimals;
+    let step = 0;
+    for (let index = 1; index < prices.length; index += 1) {
+        const gap = Math.abs(Math.round(prices[index] * scale) - Math.round(prices[index - 1] * scale));
+        step = greatestCommonDivisor(step, gap);
+    }
+    return step > 0 ? step / scale : null;
+};
+
+// 가격을 가격 단위(step)의 배수로 반올림한다. step을 모르면 종목의 소수 자릿수로만 반올림한다.
+export const snapPrice = (price, step, decimals) => {
+    const scale = 10 ** decimals;
+    const stepUnits = step ? Math.round(step * scale) : 1;
+    return (Math.round((price * scale) / stepUnits) * stepUnits) / scale;
+};
+
 // BE는 주문 금액을 정수 문자열로만 받는다.
 export const isWholeAmount = (value) => /^\d+$/.test(value);

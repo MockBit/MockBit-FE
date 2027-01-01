@@ -1,4 +1,4 @@
-import { registerIndicator, registerOverlay } from 'klinecharts';
+import { registerIndicator, registerOverlay, utils } from 'klinecharts';
 
 const OVERLAY_NAME = 'priceLines';
 const OVERLAY_ID = 'price-lines';
@@ -26,15 +26,18 @@ const LABEL_HEIGHT = 20;
 
 const formatPrice = (value, digits) => Number(value).toLocaleString('ko-KR', { maximumFractionDigits: digits });
 
+const LABEL_TEXT_SIZE = 12;
+const LABEL_PADDING_X = 6;
+
 const labelStyles = (color, weight = 'normal') => ({
     style: 'fill',
     color: LABEL_TEXT_COLOR,
     backgroundColor: color,
     borderColor: color,
-    size: 12,
+    size: LABEL_TEXT_SIZE,
     weight,
-    paddingLeft: 6,
-    paddingRight: 6,
+    paddingLeft: LABEL_PADDING_X,
+    paddingRight: LABEL_PADDING_X,
     paddingTop: 3,
     paddingBottom: 3,
     borderRadius: 2,
@@ -79,7 +82,8 @@ const distanceText = (price, lastPrice) => {
     return ` (${percent > 0 ? '+' : ''}${percent.toFixed(2)}%)`;
 };
 
-// 가격선 묶음. extendData는 { lines: [{ label, price, color, solid }], getLastPrice }.
+// 가격선 묶음. extendData는 { lines: [{ label, price, color, solid }], getLastPrice, edgeBoxes }.
+// edgeBoxes에는 그릴 때마다 가장자리 이름표의 자리([{ y, left }])를 적어 둔다.
 // 축 범위 안의 선: 차트 폭 전체에 걸친 선 + 왼쪽 이름표 + Y축 가격표.
 // 축 범위 밖의 선: 그 방향 가장자리에 "↓ 청산가 59,460,000 (-2.38%)" 꼴의 이름표만 둔다 (괄호 안은 현재가 대비).
 registerOverlay({
@@ -110,18 +114,19 @@ registerOverlay({
         });
 
         const lastPrice = overlay.extendData.getLastPrice();
-        const edgeLabel = (line, y, arrow) => ({
-            type: 'text',
-            attrs: {
-                x: bounding.width - EDGE_RIGHT,
-                y,
-                text: `${arrow} ${line.label} ${formatPrice(line.price, precision.price)}${distanceText(line.price, lastPrice)}`,
-                align: 'right',
-                baseline: 'middle',
-            },
-            styles: labelStyles(line.color, 'bold'),
-            ignoreEvent: true,
-        });
+        const { edgeBoxes } = overlay.extendData;
+        edgeBoxes.length = 0;
+        const edgeLabel = (line, y, arrow) => {
+            const text = `${arrow} ${line.label} ${formatPrice(line.price, precision.price)}${distanceText(line.price, lastPrice)}`;
+            const width = utils.calcTextWidth(text, LABEL_TEXT_SIZE, 'bold') + LABEL_PADDING_X * 2;
+            edgeBoxes.push({ y, left: bounding.width - EDGE_RIGHT - width });
+            return {
+                type: 'text',
+                attrs: { x: bounding.width - EDGE_RIGHT, y, text, align: 'right', baseline: 'middle' },
+                styles: labelStyles(line.color, 'bold'),
+                ignoreEvent: true,
+            };
+        };
         const legendRows = Math.min(LEGEND_MAX_ROWS, Math.ceil(LEGEND_TEXT_WIDTH / bounding.width));
         const edgeTop = legendRows * LEGEND_ROW_HEIGHT + EDGE_TOP_GAP;
         above.forEach((line, index) => figures.push(edgeLabel(line, edgeTop + index * EDGE_LABEL_SPACING, '↑')));
@@ -161,8 +166,15 @@ registerIndicator({
     calc: (dataList, { calcParams }) => dataList.map(() => ({ low: calcParams[0], high: calcParams[1] })),
 });
 
-// 차트마다 기억해 둘 것: { lines, kept(축 범위에 넣은 선의 이름), range([낮은 가격, 높은 가격] | null) }
+// 차트마다 기억해 둘 것: { lines, kept(축 범위에 넣은 선의 이름), range([낮은 가격, 높은 가격] | null),
+// edgeBoxes(지금 그려진 가장자리 이름표의 자리) }
 const chartStates = new WeakMap();
+
+// 지금 그려진 가장자리 이름표의 자리: [{ y(이름표 가운데 높이), left(이름표 왼쪽 끝) }]. 캔들 영역 안의 좌표다.
+export const edgeLabelBoxes = (chart) => {
+    const state = chartStates.get(chart);
+    return state ? state.edgeBoxes : [];
+};
 
 // 지금 화면에 보이는 캔들의 가격 범위. 캔들이 없으면 null.
 // 차트가 가격 축을 정할 때 보는 구간(realFrom~realTo)과 같은 구간을 본다. from~to는 화면 밖 캔들까지 포함한다.
@@ -226,7 +238,7 @@ export const refreshPriceLineRange = (chart) => {
 export const showPriceLines = (chart, lines) => {
     let state = chartStates.get(chart);
     if (!state) {
-        state = { lines: [], kept: new Set(), range: null };
+        state = { lines: [], kept: new Set(), range: null, edgeBoxes: [] };
         chartStates.set(chart, state);
         // 차트를 옮기거나 확대·축소하면 보이는 캔들이 달라지므로 축 범위를 다시 맞춘다.
         chart.subscribeAction('onVisibleRangeChange', () => refreshPriceLineRange(chart));
@@ -235,6 +247,7 @@ export const showPriceLines = (chart, lines) => {
     refreshPriceLineRange(chart);
 
     chart.removeOverlay(OVERLAY_ID);
+    state.edgeBoxes.length = 0;
     if (lines.length === 0) return;
 
     chart.createOverlay({
@@ -245,6 +258,7 @@ export const showPriceLines = (chart, lines) => {
         points: [{ value: lines[0].price }],
         extendData: {
             lines,
+            edgeBoxes: state.edgeBoxes,
             // 현재가(마지막 캔들의 종가). 캔들이 없으면 null.
             getLastPrice: () => {
                 const dataList = chart.getDataList();

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CURRENCY_CODE, EMPTY, formatQuantityWithUnit, formatWin } from '../format';
+import CloseOrderForm from './CloseOrderForm';
 import NumberInput from './NumberInput';
 import {
     SIDE_LABELS,
@@ -12,11 +13,18 @@ import {
 const LEVERAGE_PRESETS = [1, 5, 10, 25, 50, 100];
 const BALANCE_PERCENTS = [25, 50, 75, 100];
 
-// market 종목의 진입 주문 패널. 주문 금액은 증거금이고, 포지션 규모는 증거금 × 레버리지다.
+// 주문 패널 맨 위의 탭
+const MODES = [
+    { key: 'entry', label: '진입' },
+    { key: 'close', label: '종료' },
+];
+
+// 주문 패널의 "진입" 탭: market 종목의 진입 주문. 주문 금액은 증거금이고, 포지션 규모는 증거금 × 레버리지다.
 // 가격·금액 입력값은 콤마 없는 숫자 문자열로 다룬다.
-// pickedPrice({ price, seq })가 바뀌면 그 가격을 지정가 주문 가격으로 넣는다 (호가창에서 고른 가격).
+// pickedPrice({ price, target, seq })가 바뀌고 target이 'entry'이면 그 가격을 지정가 주문 가격으로 넣는다
+// (호가창에서 고른 가격).
 // onSubmit({ side, type, price, amount, leverage, takeProfit, stopLoss })은 성공 여부(boolean)를 돌려준다.
-const OrderPanel = ({
+const EntryOrderForm = ({
     market,
     isLoggedIn,
     balance,
@@ -60,7 +68,7 @@ const OrderPanel = ({
     }, [currentPrice, type]);
 
     useEffect(() => {
-        if (!pickedPrice) return;
+        if (!pickedPrice || pickedPrice.target !== 'entry') return;
         setType('limit');
         setPrice(String(pickedPrice.price));
     }, [pickedPrice]);
@@ -333,6 +341,94 @@ const OrderPanel = ({
                     : '로그인하고 거래하기'}
             </button>
         </form>
+    );
+};
+
+// market 종목의 주문 패널. 맨 위 탭으로 진입 주문과 포지션 종료를 오간다 (mode: 'entry' | 'close').
+// 탭을 바꿔도 입력하던 값이 남도록 두 폼을 모두 그려 두고, 고른 탭의 폼만 보여 준다.
+// position은 보유 포지션(계좌 조회 값에 실시간 값을 합친 것)이고 없으면 null이다.
+// pickedPrice({ price, target, seq })는 호가창에서 고른 가격이며 target 탭의 가격 칸에만 들어간다.
+// closeRequest({ type, seq })는 포지션 카드의 종료 버튼을 눌렀다는 신호다.
+const OrderPanel = ({
+    market,
+    isLoggedIn,
+    balance,
+    currentPrice,
+    config,
+    position,
+    rechargeInfo,
+    pickedPrice,
+    mode,
+    closeRequest,
+    onModeChange,
+    onOpenRecharge,
+    onSubmitEntry,
+    onSubmitClose,
+    onRequireLogin,
+    onInvalid,
+}) => {
+    const boxRef = useRef(null);
+    const closeTabRef = useRef(null);
+
+    // 포지션 카드의 종료 버튼은 주문 패널 밖(좁은 화면에서는 그 아래)에 있다.
+    // 눌렀을 때 종료 탭이 화면 밖이면 보이는 곳까지 옮기고, 키보드로 이어서 쓸 수 있게 초점도 탭으로 옮긴다.
+    useEffect(() => {
+        if (!closeRequest) return;
+        closeTabRef.current.focus({ preventScroll: true });
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        boxRef.current.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    }, [closeRequest]);
+
+    return (
+        <div className="order-box" ref={boxRef}>
+            <div className="order-mode-tabs" role="tablist" aria-label="주문 종류">
+                {MODES.map((item) => (
+                    <button
+                        key={item.key}
+                        ref={item.key === 'close' ? closeTabRef : null}
+                        type="button"
+                        role="tab"
+                        id={`order-tab-${item.key}`}
+                        aria-selected={mode === item.key}
+                        aria-controls={`order-tabpanel-${item.key}`}
+                        className={`order-mode-tab ${mode === item.key ? 'active' : ''}`}
+                        onClick={() => onModeChange(item.key)}
+                    >
+                        {item.label}
+                    </button>
+                ))}
+            </div>
+
+            <div role="tabpanel" id="order-tabpanel-entry" aria-labelledby="order-tab-entry" hidden={mode !== 'entry'}>
+                <EntryOrderForm
+                    market={market}
+                    isLoggedIn={isLoggedIn}
+                    balance={balance}
+                    currentPrice={currentPrice}
+                    config={config}
+                    hasPosition={position !== null}
+                    rechargeInfo={rechargeInfo}
+                    pickedPrice={pickedPrice}
+                    onOpenRecharge={onOpenRecharge}
+                    onSubmit={onSubmitEntry}
+                    onRequireLogin={onRequireLogin}
+                    onInvalid={onInvalid}
+                />
+            </div>
+            <div role="tabpanel" id="order-tabpanel-close" aria-labelledby="order-tab-close" hidden={mode !== 'close'}>
+                <CloseOrderForm
+                    market={market}
+                    isLoggedIn={isLoggedIn}
+                    position={position}
+                    active={mode === 'close'}
+                    pickedPrice={pickedPrice}
+                    closeRequest={closeRequest}
+                    onSubmit={onSubmitClose}
+                    onRequireLogin={onRequireLogin}
+                    onInvalid={onInvalid}
+                />
+            </div>
+        </div>
     );
 };
 

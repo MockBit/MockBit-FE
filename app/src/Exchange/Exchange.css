@@ -172,8 +172,49 @@
     min-height: 360px;
 }
 
+/* 차트의 십자선 높이에 뜨는 "+" 버튼: 누르면 그 가격이 주문 패널의 가격 칸에 들어간다. 자리는 스크립트가 정한다. */
+.chart-pick-button {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 4px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.chart-pick-button[hidden] {
+    display: none;
+}
+
+.chart-pick-button:hover {
+    background: var(--color-primary-hover);
+}
+
+/* 손가락으로 누르는 화면에서는 조금 크게 */
+@media (pointer: coarse) {
+    .chart-pick-button {
+        width: 28px;
+        height: 28px;
+        font-size: 20px;
+    }
+}
+
 /* 호가창. 넓은 화면: 위에서 아래로 매도(높은 가격부터) → 현재가 → 매수. */
 .orderbook {
+    /* 열 이름 줄(가격 · 수량)의 높이 */
+    --orderbook-columns-height: 1.3rem;
     height: 100%;
     box-sizing: border-box;
     display: flex;
@@ -223,10 +264,19 @@
     flex-direction: column;
 }
 
+/* 열 이름 줄은 매도 쪽에만 있다. 그 높이만큼 매도 쪽을 더 줘서 매도·매수 행의 높이를 같게 한다. */
+.orderbook-side.asks {
+    flex-basis: var(--orderbook-columns-height);
+}
+
 .orderbook-columns {
+    flex: none;
+    height: var(--orderbook-columns-height);
+    box-sizing: border-box;
     display: flex;
     justify-content: space-between;
-    padding: 0.2rem 0.75rem;
+    align-items: center;
+    padding: 0 0.75rem;
 }
 
 .orderbook-side.bids .orderbook-columns {
@@ -238,6 +288,8 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+    /* 높이가 모자라도 호가 행이 위의 제목·열 이름을 덮지 않게 한다. */
+    overflow-y: clip;
 }
 
 /* 매도 호가는 현재가에 가까운 단계가 아래에 오도록 뒤집는다. */
@@ -313,6 +365,13 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* 넓은 화면인데 창 높이가 낮으면 차트와 함께 호가창도 낮아진다. 현재가에 가까운 9단계만 보여 준다. */
+@media (min-width: 1280px) and (max-height: 740px) {
+    .orderbook-rows > :nth-child(n + 10) {
+        display: none;
+    }
+}
+
 /* 중간 폭 이하: 현재가 아래에 매수(왼쪽)·매도(오른쪽)를 나란히 두고, 현재가에 가까운 6단계만 보여 준다. */
 @media (max-width: 1279px) {
     .orderbook-body {
@@ -356,7 +415,38 @@
     }
 }
 
-/* 주문 패널 */
+/* 주문 패널: 맨 위의 진입 | 종료 탭과 그 아래의 폼 */
+.order-box {
+    /* 포지션 카드의 종료 버튼으로 화면을 옮길 때 상단 메뉴에 가리지 않게 한다. */
+    scroll-margin: calc(var(--navbar-height) + 0.75rem) 0 0.75rem;
+}
+
+.order-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.order-mode-tab {
+    padding: 0.75rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.order-mode-tab:hover {
+    color: var(--color-text-strong);
+}
+
+.order-mode-tab.active {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-text-strong);
+    font-weight: 600;
+}
+
 .order-panel {
     display: flex;
     flex-direction: column;
@@ -650,6 +740,55 @@
 .order-submit:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+
+/* 종료 탭의 버튼: 롱·숏 진입과 헷갈리지 않게 방향 색을 쓰지 않는다. */
+.order-submit.close {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.order-submit.close:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    filter: none;
+}
+
+/* 종료 탭: 보유 포지션 요약 */
+.close-position {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.close-position > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.close-position dt {
+    color: var(--color-text-secondary);
+}
+
+.close-position dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 종료 탭: 로그인 전이거나 포지션이 없을 때 */
+.order-empty {
+    margin: 0;
+    padding: 2.5rem 0.5rem;
+    text-align: center;
+    color: var(--color-text-secondary);
 }
 
 /* 포지션 / 미체결 주문 / 최근 체결 탭 */

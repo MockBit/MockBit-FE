@@ -4,6 +4,7 @@ import { ThemeContext } from '../Theme/ThemeContext';
 import { errorText } from '../Community/errorText';
 import { DAY_UNIT, fetchCandles, isRetryableMarketError } from '../api/markets';
 import { mergeTrade } from './candles';
+import { attachPickButton } from './chartPickButton';
 import { onMarketReconnect, subscribeMarket } from './marketSocket';
 import { refreshPriceLineRange, showPriceLines } from './priceLineOverlay';
 
@@ -36,7 +37,9 @@ const LINE_STYLES = {
 };
 
 // market 종목의 캔들 차트. lines는 [{ label, price, tone }]이고 price가 null인 선은 그리지 않는다.
-const PriceChart = ({ market, lines }) => {
+// 차트에 마우스를 올리면 십자선 높이에 "+" 버튼이 뜨고, 누르면 그 가격으로 onPickPrice(가격)를 부른다.
+// pickTarget은 그 가격이 들어갈 칸의 이름("주문 가격", "종료 가격")이고, 넣을 칸이 없으면 null이다(버튼을 띄우지 않는다).
+const PriceChart = ({ market, lines, pickTarget, onPickPrice }) => {
     const { theme } = useContext(ThemeContext);
     const [chart, setChart] = useState(null);
     const [timeframe, setTimeframe] = useState(DEFAULT_TIMEFRAME);
@@ -44,6 +47,10 @@ const PriceChart = ({ market, lines }) => {
     const [notice, setNotice] = useState('');
     const themeRef = useRef(theme);
     themeRef.current = theme;
+    const onPickPriceRef = useRef(onPickPrice);
+    onPickPriceRef.current = onPickPrice;
+    // 지금 차트의 "+" 버튼
+    const pickButton = useRef(null);
 
     const { symbol, priceDecimals } = market;
 
@@ -52,6 +59,7 @@ const PriceChart = ({ market, lines }) => {
         const chartInstance = init(CHART_ELEMENT_ID, { styles: themeRef.current });
         // 가격은 종목의 소수 자릿수로, 거래량은 분봉에서도 보이도록 소수 4자리까지 표시한다.
         chartInstance.setPriceVolumePrecision(priceDecimals, 4);
+        pickButton.current = attachPickButton(chartInstance, (price) => onPickPriceRef.current(price));
         setChart(chartInstance);
         let disposed = false;
         let retryTimer = null;
@@ -159,6 +167,7 @@ const PriceChart = ({ market, lines }) => {
             resizeObserver.disconnect();
             tradeSubscription.close();
             stopWatchingReconnect();
+            pickButton.current.destroy();
             dispose(CHART_ELEMENT_ID);
         };
     }, [timeframe, symbol, priceDecimals]);
@@ -166,6 +175,10 @@ const PriceChart = ({ market, lines }) => {
     useEffect(() => {
         if (chart) chart.setStyles(theme);
     }, [chart, theme]);
+
+    useEffect(() => {
+        if (chart) pickButton.current.setLabel(pickTarget);
+    }, [chart, pickTarget]);
 
     useEffect(() => {
         if (!chart) return;

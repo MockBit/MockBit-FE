@@ -15,13 +15,12 @@ import { checkSession } from '../api/users';
 import { subscribeMarket } from './marketSocket';
 import { useProfitSocket } from './useProfitSocket';
 import { ORDER_SETTLE_DELAY_MS, useTradingAccount } from './useTradingAccount';
-import { SIDE_LABELS, unrealizedProfit } from './tradingMath';
+import { SIDE_LABELS, snapPrice, unrealizedProfit } from './tradingMath';
 import TickerBar from './TickerBar';
 import PriceChart from './PriceChart';
 import OrderBook from './OrderBook';
 import OrderPanel from './OrderPanel';
 import AccountTabs from './AccountTabs';
-import ClosePositionModal from './ClosePositionModal';
 import TpSlModal from './TpSlModal';
 import RechargeModal from './RechargeModal';
 import './Exchange.css';
@@ -75,13 +74,22 @@ const TradingView = ({ market }) => {
     const [ticker, setTicker] = useState(null);
     // 웹소켓으로 받은 실시간 손익: { side, profitAmount, roe, marginRatio, currentPrice }
     const [live, setLive] = useState(null);
-    const [closeType, setCloseType] = useState(null); // 포지션 종료 창: 'market' | 'limit' | null
+    // 주문 패널에서 보고 있는 탭: 'entry'(진입) | 'close'(종료)
+    const [orderMode, setOrderMode] = useState('entry');
+    // 포지션 카드에서 누른 종료 버튼({ type: 'market' | 'limit', seq }). 주문 패널이 종료 탭을 그 종류로 채운다.
+    const [closeRequest, setCloseRequest] = useState(null);
     const [showTpSl, setShowTpSl] = useState(false);
     const [showRecharge, setShowRecharge] = useState(false);
-    // 호가창에서 고른 가격({ price, seq }). 같은 가격을 다시 눌러도 주문 패널이 알 수 있게 번호를 붙인다.
+    // 호가창에서 고른 가격({ price, target, seq }). target은 고를 때 보고 있던 주문 패널 탭이고,
+    // 같은 가격을 다시 눌러도 주문 패널이 알 수 있게 번호를 붙인다.
     const [pickedPrice, setPickedPrice] = useState(null);
     // 마지막으로 받은 포지션 상태. 바뀌면 계좌를 다시 조회한다.
     const positionSignature = useRef('');
+    // 호가의 가격 간격(가격 단위). 호가를 받기 전에는 null.
+    const priceStep = useRef(null);
+    const rememberPriceStep = useCallback((step) => {
+        priceStep.current = step;
+    }, []);
 
     useEffect(() => {
         let latest = null;
@@ -158,10 +166,10 @@ const TradingView = ({ market }) => {
         if (socketStatus !== 'open') setLive(null);
     }, [socketStatus]);
 
-    // 포지션이 전부 닫히면 종료·익절손절 창도 닫는다.
+    // 포지션이 전부 닫히면 주문 패널은 진입 탭으로 돌아가고 익절·손절 창도 닫는다.
     useEffect(() => {
         if (!position) {
-            setCloseType(null);
+            setOrderMode('entry');
             setShowTpSl(false);
         }
     }, [position]);
@@ -196,10 +204,34 @@ const TradingView = ({ market }) => {
         [avgEntryPrice, liquidationPrice, takeProfitPrice, stopLossPrice]
     );
 
+    // 호가에서 고른 가격은 지금 보이는 탭의 가격 칸에만 넣는다. 종료 탭인데 포지션이 없으면 넣을 곳이 없다.
+    const hasPosition = position !== null;
     const pickPrice = useCallback(
-        (price) => setPickedPrice((prev) => ({ price, seq: prev ? prev.seq + 1 : 1 })),
-        []
+        (price) => {
+            if (orderMode === 'close' && !hasPosition) return;
+            setPickedPrice((prev) => ({ price, target: orderMode, seq: prev ? prev.seq + 1 : 1 }));
+        },
+        [orderMode, hasPosition]
     );
+
+    // 차트에서 고른 가격은 호가에 나오는 가격과 같은 단위로 맞춘 뒤, 호가에서 고른 것과 똑같이 넣는다.
+    const pickChartPrice = useCallback(
+        (price) => {
+            const snapped = snapPrice(price, priceStep.current, market.priceDecimals);
+            if (snapped > 0) pickPrice(snapped);
+        },
+        [pickPrice, market.priceDecimals]
+    );
+
+    // 포지션 카드의 종료 버튼: 주문을 내지 않고, 주문 패널을 종료 탭으로 바꿔 그 종류를 골라 둔다.
+    const requestClose = (type) => {
+        setOrderMode('close');
+        setCloseRequest((prev) => ({ type, seq: prev ? prev.seq + 1 : 1 }));
+    };
+
+    // 호가창과 차트에서 고른 가격이 들어갈 칸의 이름. 넣을 칸이 없으면 null.
+    let pickTarget = '주문 가격';
+    if (orderMode === 'close') pickTarget = hasPosition ? '종료 가격' : null;
 
     const requireLogin = () => {
         showToast('로그인이 필요한 서비스입니다.', 'info');
@@ -325,11 +357,22 @@ const TradingView = ({ market }) => {
 
             <div className="exchange-grid">
                 <section className="exchange-chart exchange-panel" aria-label="차트">
-                    <PriceChart market={market} lines={chartLines} />
+                    <PriceChart
+                        market={market}
+                        lines={chartLines}
+                        pickTarget={pickTarget}
+                        onPickPrice={pickChartPrice}
+                    />
                 </section>
 
                 <section className="exchange-book exchange-panel" aria-label="호가">
-                    <OrderBook market={market} ticker={ticker} onPickPrice={pickPrice} />
+                    <OrderBook
+                        market={market}
+                        ticker={ticker}
+                        pickTarget={pickTarget}
+                        onPickPrice={pickPrice}
+                        onPriceStep={rememberPriceStep}
+                    />
                 </section>
 
                 <aside className="exchange-order exchange-panel" aria-label="주문">
@@ -339,11 +382,15 @@ const TradingView = ({ market }) => {
                         balance={balance}
                         currentPrice={currentPrice}
                         config={tradingConfig}
-                        hasPosition={position !== null}
+                        position={positionView}
                         rechargeInfo={rechargeInfo}
                         pickedPrice={pickedPrice}
+                        mode={orderMode}
+                        closeRequest={closeRequest}
+                        onModeChange={setOrderMode}
                         onOpenRecharge={() => setShowRecharge(true)}
-                        onSubmit={submitEntry}
+                        onSubmitEntry={submitEntry}
+                        onSubmitClose={submitClose}
                         onRequireLogin={requireLogin}
                         onInvalid={warnInvalid}
                     />
@@ -358,23 +405,13 @@ const TradingView = ({ market }) => {
                         recentTrades={recentTrades}
                         warningRatio={tradingConfig.liquidationWarningRatio}
                         socketStatus={socketStatus}
-                        onClosePosition={setCloseType}
+                        onClosePosition={requestClose}
                         onEditTpSl={() => setShowTpSl(true)}
                         onCancelOrder={cancelPendingOrder}
                     />
                 </section>
             </div>
 
-            {closeType && positionView && (
-                <ClosePositionModal
-                    market={market}
-                    position={positionView}
-                    initialType={closeType}
-                    onSubmit={submitClose}
-                    onClose={() => setCloseType(null)}
-                    onInvalid={warnInvalid}
-                />
-            )}
             {showTpSl && positionView && (
                 <TpSlModal
                     market={market}
