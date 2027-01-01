@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
-import Modal from './Modal';
-import { EMPTY, formatNumber, formatWon, profitClass, withSign } from '../format';
+import Modal from '../Modal/Modal';
+import { CURRENCY_CODE, EMPTY, formatPrice, formatWin, profitClass, withSign } from '../format';
+import NumberInput from './NumberInput';
 import { SIDE_LABELS, unrealizedProfit, validateTpSl } from './tradingMath';
 
 const toInput = (price) => (price === null ? '' : String(price));
 
-// 익절·손절가 설정 창. 두 값을 통째로 덮어쓰며, 비워 두면 해제된다.
+// market 종목 포지션의 익절·손절가 설정 창. 두 값을 통째로 덮어쓰며, 비워 두면 해제된다.
+// 입력값은 콤마 없는 숫자 문자열로 다룬다.
 // onSubmit({ takeProfitPrice, stopLossPrice })은 성공 여부(boolean)를 돌려준다.
-const TpSlModal = ({ position, onSubmit, onClose, onInvalid }) => {
+const TpSlModal = ({ market, position, onSubmit, onClose, onInvalid }) => {
     const [takeProfit, setTakeProfit] = useState(toInput(position.takeProfitPrice));
     const [stopLoss, setStopLoss] = useState(toInput(position.stopLossPrice));
     const [submitting, setSubmitting] = useState(false);
 
     const isLong = position.side === 'LONG';
-    const quantity = Number(position.btcAmount);
+    const quantity = Number(position.quantity);
 
     // 그 가격에 전량이 닫혔을 때의 손익
     const profitAt = (value) =>
@@ -49,15 +51,14 @@ const TpSlModal = ({ position, onSubmit, onClose, onInvalid }) => {
             <div className="field">
                 <label htmlFor={id}>{label}</label>
                 <div className="field-input">
-                    <input
+                    <NumberInput
                         id={id}
-                        type="number"
-                        inputMode="numeric"
                         placeholder="설정 안 함"
+                        maxDecimals={market.priceDecimals}
                         value={value}
-                        onChange={(e) => onChange(e.target.value)}
+                        onChange={onChange}
                     />
-                    <span className="field-unit">KRW</span>
+                    <span className="field-unit">{CURRENCY_CODE}</span>
                     <button type="button" className="field-action" onClick={() => onChange('')} disabled={value === ''}>
                         해제
                     </button>
@@ -67,7 +68,7 @@ const TpSlModal = ({ position, onSubmit, onClose, onInvalid }) => {
                     {profit !== null && (
                         <>
                             {' · 예상 손익 '}
-                            <span className={profitClass(profit)}>{withSign(profit, formatWon(profit))}</span>
+                            <span className={profitClass(profit)}>{withSign(profit, formatWin(profit))}</span>
                         </>
                     )}
                 </p>
@@ -81,15 +82,17 @@ const TpSlModal = ({ position, onSubmit, onClose, onInvalid }) => {
                 <dl className="order-summary">
                     <div>
                         <dt>진입가</dt>
-                        <dd>{formatNumber(position.avgEntryPrice)}</dd>
+                        <dd>{formatPrice(position.avgEntryPrice, market)}</dd>
                     </div>
                     <div>
                         <dt>현재가</dt>
-                        <dd>{formatNumber(position.markPrice)}</dd>
+                        <dd>{formatPrice(position.markPrice, market)}</dd>
                     </div>
                     <div>
                         <dt>청산가</dt>
-                        <dd>{position.liquidationPrice !== null ? formatNumber(position.liquidationPrice) : EMPTY}</dd>
+                        <dd>
+                            {position.liquidationPrice !== null ? formatPrice(position.liquidationPrice, market) : EMPTY}
+                        </dd>
                     </div>
                 </dl>
 
@@ -109,7 +112,7 @@ const TpSlModal = ({ position, onSubmit, onClose, onInvalid }) => {
                 })}
 
                 <p className="field-hint">
-                    시세가 설정한 가격에 닿으면 포지션 전량이 그 시세에 청산됩니다. 비워 두고 저장하면 해제됩니다.
+                    시세가 설정한 가격에 닿으면 포지션 전량이 그 시세에 종료됩니다. 비워 두고 저장하면 해제됩니다.
                 </p>
 
                 <div className="modal-buttons">

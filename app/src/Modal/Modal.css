@@ -1,0 +1,99 @@
+/* 화면 가운데 뜨는 창 (포지션 종료, 익절·손절, 충전, 회원 탈퇴 확인) */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem;
+    background: var(--color-overlay);
+}
+
+.modal-content {
+    width: 400px;
+    max-width: 100%;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: 1.5rem;
+    border-radius: 8px;
+    background: var(--color-card);
+    color: var(--color-text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    animation: modal-in 0.2s ease;
+}
+
+.modal-content h3 {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+}
+
+.modal-content form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+@keyframes modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-primary-button,
+.modal-danger-button,
+.modal-secondary-button {
+    padding: 0.7rem 1rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.modal-primary-button,
+.modal-danger-button {
+    flex: 1;
+    border: none;
+}
+
+.modal-primary-button {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.modal-primary-button:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+/* 되돌릴 수 없는 동작(회원 탈퇴)의 확인 버튼 */
+.modal-danger-button {
+    background: var(--color-short);
+    color: var(--color-on-trade);
+}
+
+.modal-danger-button:hover:not(:disabled) {
+    background: var(--color-short-hover);
+}
+
+.modal-primary-button:disabled,
+.modal-danger-button:disabled {
+    background: var(--color-disabled);
+    color: var(--color-on-disabled);
+    cursor: not-allowed;
+}
+
+.modal-secondary-button {
+    border: 1px solid var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text);
+}

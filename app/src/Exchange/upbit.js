@@ -1,4 +1,4 @@
-import { MARKET_CODE, UPBIT_REST_URL, UPBIT_WS_URL } from '../config';
+import { UPBIT_REST_URL, UPBIT_WS_URL } from '../config';
 
 // 일봉을 뜻하는 단위 값. 그 외에는 분 단위 숫자 문자열이다.
 export const DAY_UNIT = '1440';
@@ -18,10 +18,11 @@ const toCandle = (item) => ({
 // 업비트 to 파라미터 형식: yyyy-MM-dd'T'HH:mm:ss'Z' (UTC)
 const toUpbitTime = (timestamp) => new Date(timestamp).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-// 캔들을 오래된 순으로 돌려준다. before(캔들 시작 시각)를 주면 그 캔들보다 이전 구간을 가져온다.
-export const fetchCandles = async (unit, before) => {
+// code(업비트 마켓 코드, 예: "KRW-BTC")의 캔들을 오래된 순으로 돌려준다.
+// before(캔들 시작 시각)를 주면 그 캔들보다 이전 구간을 가져온다.
+export const fetchCandles = async (code, unit, before) => {
     const endpoint = unit === DAY_UNIT ? 'candles/days' : `candles/minutes/${unit}`;
-    let url = `${UPBIT_REST_URL}/${endpoint}?market=${MARKET_CODE}&count=${CANDLE_PAGE_SIZE}`;
+    let url = `${UPBIT_REST_URL}/${endpoint}?market=${code}&count=${CANDLE_PAGE_SIZE}`;
     if (before !== undefined) {
         url += `&to=${encodeURIComponent(toUpbitTime(before))}`;
     }
@@ -34,9 +35,9 @@ export const fetchCandles = async (unit, before) => {
 
 const RECONNECT_MAX_DELAY_MS = 30000;
 
-// 업비트 웹소켓을 구독한다. type은 'ticker' 또는 'trade'. 메시지는 Blob으로 온다.
+// 업비트 웹소켓에서 code 종목의 type('ticker' | 'trade' | 'orderbook') 메시지를 구독한다. 메시지는 Blob으로 온다.
 // 연결이 끊기면 간격을 늘려 가며 다시 연결한다. 돌려준 객체의 close()로 구독을 끝낸다.
-export const subscribeUpbit = (type, onMessage) => {
+export const subscribeUpbit = (type, code, onMessage) => {
     let ws = null;
     let closed = false;
     let retryTimer = null;
@@ -47,7 +48,7 @@ export const subscribeUpbit = (type, onMessage) => {
 
         ws.onopen = () => {
             attempt = 0;
-            ws.send(JSON.stringify([{ ticket: 'test' }, { type, codes: [MARKET_CODE] }]));
+            ws.send(JSON.stringify([{ ticket: 'test' }, { type, codes: [code] }]));
         };
 
         ws.onmessage = (event) => {

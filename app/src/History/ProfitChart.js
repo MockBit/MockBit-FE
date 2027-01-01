@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { formatWon, withSign } from '../format';
+import { formatWin, withSign } from '../format';
 
 const HEIGHT = 260;
 const MARGIN = { top: 16, bottom: 30, left: 64 };
@@ -51,7 +51,7 @@ const compactSigned = (value) => {
 
 const shortDate = (date) => date.slice(5).replace('-', '.'); // "2026-12-01" → "12.01"
 const fullDate = (date) => date.replace(/-/g, '.');
-const signedWon = (value) => withSign(value, formatWon(value));
+const signedWin = (value) => withSign(value, formatWin(value));
 
 // 날짜별 누적 실현 손익 그래프. daily는 오래된 날짜부터 [{ date, realizedProfit, cumulativeProfit, closedCount }].
 const ProfitChart = ({ daily }) => {
@@ -117,7 +117,7 @@ const ProfitChart = ({ daily }) => {
                     height={HEIGHT}
                     role="img"
                     tabIndex={0}
-                    aria-label={`최근 ${count}일 누적 실현 손익 그래프. 마지막 날 누적 ${signedWon(lastValue)}. 좌우 화살표 키로 날짜별 값을 볼 수 있습니다.`}
+                    aria-label={`최근 ${count}일 누적 실현 손익 그래프. 마지막 날 누적 ${signedWin(lastValue)}. 좌우 화살표 키로 날짜별 값을 볼 수 있습니다.`}
                     onPointerMove={(event) => setActiveIndex(indexFromPointer(event))}
                     onPointerLeave={() => setActiveIndex(null)}
                     onFocus={() => setActiveIndex((current) => (current === null ? lastIndex : current))}
@@ -190,15 +190,15 @@ const ProfitChart = ({ daily }) => {
                 >
                     <div className="profit-chart-tooltip-date">{fullDate(active.date)}</div>
                     <div className="profit-chart-tooltip-row">
-                        <strong>{signedWon(active.cumulativeProfit)}</strong>
+                        <strong>{signedWin(active.cumulativeProfit)}</strong>
                         <span>
                             <i className="profit-chart-key" aria-hidden="true" />
                             누적 실현 손익
                         </span>
                     </div>
                     <div className="profit-chart-tooltip-row">
-                        <strong>{signedWon(active.realizedProfit)}</strong>
-                        <span>그날 실현 손익 · 청산 {Number(active.closedCount).toLocaleString('ko-KR')}건</span>
+                        <strong>{signedWin(active.realizedProfit)}</strong>
+                        <span>그날 실현 손익 · 종료 {Number(active.closedCount).toLocaleString('ko-KR')}건</span>
                     </div>
                 </div>
             )}

@@ -2,17 +2,6 @@
 
 export const SIDE_LABELS = { LONG: '롱', SHORT: '숏' };
 
-export const toSide = (value) => {
-    const side = typeof value === 'string' ? value.toUpperCase() : null;
-    return side === 'LONG' || side === 'SHORT' ? side : null;
-};
-
-// 포지션이 없으면 BE가 0이나 null을 준다. 그런 값은 null로 본다.
-export const toPositivePrice = (value) => {
-    const price = Number(value);
-    return value !== null && value !== undefined && Number.isFinite(price) && price > 0 ? price : null;
-};
-
 // 증거금 × 레버리지 ÷ 가격
 export const estimateQuantity = (margin, leverage, price) =>
     margin > 0 && leverage >= 1 && price > 0 ? (margin * leverage) / price : null;
@@ -53,11 +42,13 @@ export const validateTpSl = ({ side, takeProfit, stopLoss, currentPrice, liquida
     return null;
 };
 
-// 수량 문자열의 percent%를 소수 8자리에서 내림한 문자열. 100%는 반올림 없이 원래 문자열을 그대로 쓴다.
-export const portionOfBtc = (btc, percent) => {
-    if (percent >= 100) return String(btc);
-    const satoshi = Math.round(Number(btc) * 1e8);
-    return (Math.floor((satoshi * percent) / 100) / 1e8).toFixed(8);
+// 수량 문자열의 percent%를 종목의 소수 자릿수(decimals)에서 내림한 문자열.
+// 100%는 반올림 없이 원래 문자열을 그대로 쓴다.
+export const portionOfQuantity = (quantity, percent, decimals) => {
+    if (percent >= 100) return String(quantity);
+    const scale = 10 ** decimals;
+    const units = Math.round(Number(quantity) * scale);
+    return (Math.floor((units * percent) / 100) / scale).toFixed(decimals);
 };
 
 // BE는 주문 금액을 정수 문자열로만 받는다.

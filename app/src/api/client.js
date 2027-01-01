@@ -11,13 +11,16 @@ const readJson = async (response) => {
     }
 };
 
-// 로그인 쿠키를 포함한 JSON 요청. 실패하면 BE가 준 message를 담은 Error를 던진다.
+// 로그인 쿠키를 포함한 요청. body가 FormData면(파일 올리기) 그대로, 그 밖에는 JSON으로 보낸다.
+// 실패하면 BE가 준 message를 담은 Error를 던진다.
 export const request = async (path, { method = 'GET', body, errorMessage = '요청 실패' } = {}) => {
+    const isForm = body instanceof FormData;
     const response = await fetch(apiUrl(path), {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        // FormData는 브라우저가 경계 문자열을 넣은 Content-Type을 직접 붙인다.
+        ...(!isForm && { headers: { 'Content-Type': 'application/json' } }),
         credentials: 'include',
-        ...(body !== undefined && { body: JSON.stringify(body) }),
+        ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
     });
 
     const data = await readJson(response);

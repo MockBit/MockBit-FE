@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { EMPTY, formatBtc, formatNumber, formatWon } from '../format';
+import React, { useEffect, useRef, useState } from 'react';
+import { CURRENCY_CODE, EMPTY, formatQuantityWithUnit, formatWin } from '../format';
+import NumberInput from './NumberInput';
 import {
     SIDE_LABELS,
     estimateLiquidationPrice,
@@ -11,15 +12,19 @@ import {
 const LEVERAGE_PRESETS = [1, 5, 10, 25, 50, 100];
 const BALANCE_PERCENTS = [25, 50, 75, 100];
 
-// 진입 주문 패널. 주문 금액은 증거금이고, 포지션 규모는 증거금 × 레버리지다.
+// market 종목의 진입 주문 패널. 주문 금액은 증거금이고, 포지션 규모는 증거금 × 레버리지다.
+// 가격·금액 입력값은 콤마 없는 숫자 문자열로 다룬다.
+// pickedPrice({ price, seq })가 바뀌면 그 가격을 지정가 주문 가격으로 넣는다 (호가창에서 고른 가격).
 // onSubmit({ side, type, price, amount, leverage, takeProfit, stopLoss })은 성공 여부(boolean)를 돌려준다.
 const OrderPanel = ({
+    market,
     isLoggedIn,
     balance,
     currentPrice,
     config,
     hasPosition,
     rechargeInfo,
+    pickedPrice,
     onOpenRecharge,
     onSubmit,
     onRequireLogin,
@@ -33,6 +38,7 @@ const OrderPanel = ({
     const [takeProfit, setTakeProfit] = useState('');
     const [stopLoss, setStopLoss] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const prefilled = useRef(false);
 
     const maxLeverage = config.maxLeverage;
     const presets = LEVERAGE_PRESETS.filter((value) => value < maxLeverage).concat(maxLeverage);
@@ -46,6 +52,25 @@ const OrderPanel = ({
     const availableBalance = balance !== null ? Math.floor(Number(balance)) : null;
     const canRecharge = rechargeInfo !== null && rechargeInfo.remainingCount > 0;
 
+    // 처음 시세를 받았을 때 지정가 가격 칸이 비어 있으면 현재가로 채운다.
+    useEffect(() => {
+        if (prefilled.current || !currentPrice) return;
+        prefilled.current = true;
+        if (type === 'limit') setPrice((prev) => (prev === '' ? String(currentPrice) : prev));
+    }, [currentPrice, type]);
+
+    useEffect(() => {
+        if (!pickedPrice) return;
+        setType('limit');
+        setPrice(String(pickedPrice.price));
+    }, [pickedPrice]);
+
+    // 지정가 탭으로 바꿨을 때도 가격 칸이 비어 있으면 현재가로 채운다.
+    const selectType = (next) => {
+        setType(next);
+        if (next === 'limit' && price === '' && currentPrice) setPrice(String(currentPrice));
+    };
+
     const changeLeverage = (value) => {
         // BE의 leverage는 정수라서 소수는 받지 않는다.
         const next = Number(value);
@@ -56,7 +81,7 @@ const OrderPanel = ({
         if (amount === '') return '증거금을 입력해주세요.';
         if (!isWholeAmount(amount)) return '증거금은 소수점 없이 숫자만 입력해주세요.';
         if (config.minOrderPrice && Number(amount) < config.minOrderPrice) {
-            return `최소 주문 금액은 ${formatWon(config.minOrderPrice)}입니다.`;
+            return `최소 주문 금액은 ${formatWin(config.minOrderPrice)}입니다.`;
         }
         if (availableBalance !== null && Number(amount) > availableBalance) return '주문 가능 금액을 초과했습니다.';
         if (!isMarket && !(Number(price) > 0)) return '주문 가격을 입력해주세요.';
@@ -110,7 +135,7 @@ const OrderPanel = ({
                 <div>
                     <span className="order-balance-label">주문 가능</span>
                     <strong className="order-balance-value">
-                        {availableBalance !== null ? formatWon(availableBalance) : EMPTY}
+                        {availableBalance !== null ? formatWin(availableBalance) : EMPTY}
                     </strong>
                 </div>
                 {isLoggedIn && (
@@ -145,10 +170,20 @@ const OrderPanel = ({
             </div>
 
             <div className="segmented" role="group" aria-label="주문 유형">
-                <button type="button" className={!isMarket ? 'active' : ''} aria-pressed={!isMarket} onClick={() => setType('limit')}>
+                <button
+                    type="button"
+                    className={!isMarket ? 'active' : ''}
+                    aria-pressed={!isMarket}
+                    onClick={() => selectType('limit')}
+                >
                     지정가
                 </button>
-                <button type="button" className={isMarket ? 'active' : ''} aria-pressed={isMarket} onClick={() => setType('market')}>
+                <button
+                    type="button"
+                    className={isMarket ? 'active' : ''}
+                    aria-pressed={isMarket}
+                    onClick={() => selectType('market')}
+                >
                     시장가
                 </button>
             </div>
@@ -159,15 +194,14 @@ const OrderPanel = ({
                     <div className="field-static">시장가로 즉시 체결</div>
                 ) : (
                     <div className="field-input">
-                        <input
+                        <NumberInput
                             id="order-price"
-                            type="number"
-                            inputMode="numeric"
-                            placeholder="진입할 BTC 가격"
+                            placeholder={`진입할 ${market.symbol} 가격`}
+                            maxDecimals={market.priceDecimals}
                             value={price}
-                            onChange={(e) => setPrice(e.target.value)}
+                            onChange={setPrice}
                         />
-                        <span className="field-unit">KRW</span>
+                        <span className="field-unit">{CURRENCY_CODE}</span>
                         <button
                             type="button"
                             className="field-action"
@@ -183,15 +217,8 @@ const OrderPanel = ({
             <div className="field">
                 <label htmlFor="order-amount">증거금</label>
                 <div className="field-input">
-                    <input
-                        id="order-amount"
-                        type="number"
-                        inputMode="numeric"
-                        placeholder="주문에 넣을 금액"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                    />
-                    <span className="field-unit">KRW</span>
+                    <NumberInput id="order-amount" placeholder="주문에 넣을 금액" value={amount} onChange={setAmount} />
+                    <span className="field-unit">{CURRENCY_CODE}</span>
                 </div>
                 <div className="percent-buttons" role="group" aria-label="주문 가능 금액 대비 비율">
                     {BALANCE_PERCENTS.map((percent) => (
@@ -252,26 +279,24 @@ const OrderPanel = ({
                 {isMarket ? (
                     <div className="tp-sl-inputs">
                         <div className="field-input">
-                            <input
-                                type="number"
-                                inputMode="numeric"
+                            <NumberInput
                                 aria-label="익절가"
                                 placeholder="익절가"
+                                maxDecimals={market.priceDecimals}
                                 value={takeProfit}
-                                onChange={(e) => setTakeProfit(e.target.value)}
+                                onChange={setTakeProfit}
                             />
-                            <span className="field-unit">KRW</span>
+                            <span className="field-unit">{CURRENCY_CODE}</span>
                         </div>
                         <div className="field-input">
-                            <input
-                                type="number"
-                                inputMode="numeric"
+                            <NumberInput
                                 aria-label="손절가"
                                 placeholder="손절가"
+                                maxDecimals={market.priceDecimals}
                                 value={stopLoss}
-                                onChange={(e) => setStopLoss(e.target.value)}
+                                onChange={setStopLoss}
                             />
-                            <span className="field-unit">KRW</span>
+                            <span className="field-unit">{CURRENCY_CODE}</span>
                         </div>
                     </div>
                 ) : (
@@ -282,19 +307,19 @@ const OrderPanel = ({
             <dl className="order-summary">
                 <div>
                     <dt>예상 수량</dt>
-                    <dd>{quantity !== null ? `${formatBtc(quantity)} BTC` : EMPTY}</dd>
+                    <dd>{quantity !== null ? formatQuantityWithUnit(quantity, market) : EMPTY}</dd>
                 </div>
                 <div>
                     <dt>포지션 규모</dt>
-                    <dd>{margin ? formatWon(margin * leverage) : EMPTY}</dd>
+                    <dd>{margin ? formatWin(margin * leverage) : EMPTY}</dd>
                 </div>
                 <div>
                     <dt title="이 주문만 체결됐을 때의 값입니다. 이미 포지션이 있으면 평단가에 따라 달라집니다.">예상 청산가</dt>
-                    <dd>{liquidationPrice !== null ? `${formatNumber(liquidationPrice)} 원` : EMPTY}</dd>
+                    <dd>{liquidationPrice !== null ? formatWin(liquidationPrice, market.priceDecimals) : EMPTY}</dd>
                 </div>
                 <div>
                     <dt>필요 증거금</dt>
-                    <dd>{margin ? formatWon(margin) : EMPTY}</dd>
+                    <dd>{margin ? formatWin(margin) : EMPTY}</dd>
                 </div>
             </dl>
 

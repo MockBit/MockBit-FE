@@ -1,6 +1,9 @@
 import React, { useContext, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AuthContext } from '../Login/AuthContext';
+import Avatar from '../Profile/Avatar';
 import { request } from '../api/client';
+import { formatWin } from '../format';
 import './Leaderboard.css';
 
 const PERIODS = [
@@ -28,13 +31,73 @@ const startAtFormat = new Intl.DateTimeFormat('ko-KR', {
 // 손익 색상과 부호는 거래소 화면과 같은 규칙을 쓴다 (0 이상이면 수익 색).
 const profitClass = (value) => (Number(value) >= 0 ? 'leaderboard-profit' : 'leaderboard-loss');
 const signed = (value, text) => (Number(value) >= 0 ? '+' : '') + text;
+const rateText = (value) => signed(value, `${Number(value).toFixed(2)}%`);
+const amountText = (value) => signed(value, formatWin(value));
+
+// 맨 위에 따로 보여 주는 내 순위. me는 { rank, nickname, profileImageUrl, profitAmount, profitRate, tradeCount }이고,
+// 이 기간에 종료한 거래가 없으면 rank가 null이다. 표의 limit 밖 순위여도 실제 순위가 온다.
+const MyRank = ({ me, totalCount }) => {
+    const ranked = me.rank !== null && me.rank !== undefined;
+    return (
+        <section className="my-rank" aria-label="내 순위">
+            <div className="my-rank-user">
+                <Avatar user={me} size={44} />
+                <div>
+                    <span className="my-rank-label">내 순위</span>
+                    <Link to={`/community/users/${me.userId}`} className="my-rank-nickname">
+                        {me.nickname}
+                    </Link>
+                </div>
+            </div>
+            <dl className="my-rank-stats">
+                <div>
+                    <dt>순위</dt>
+                    <dd>
+                        {ranked ? (
+                            <>
+                                <strong>{Number(me.rank).toLocaleString()}</strong>위
+                                {totalCount > 0 && (
+                                    <span className="my-rank-total"> / {Number(totalCount).toLocaleString()}명</span>
+                                )}
+                            </>
+                        ) : (
+                            '순위 없음'
+                        )}
+                    </dd>
+                </div>
+                <div>
+                    <dt>수익률</dt>
+                    <dd className={ranked ? profitClass(me.profitRate) : ''}>{ranked ? rateText(me.profitRate) : '-'}</dd>
+                </div>
+                <div>
+                    <dt>수익 금액</dt>
+                    <dd className={ranked ? profitClass(me.profitAmount) : ''}>
+                        {ranked ? amountText(me.profitAmount) : '-'}
+                    </dd>
+                </div>
+                <div>
+                    <dt>거래 수</dt>
+                    <dd>{Number(me.tradeCount).toLocaleString()}</dd>
+                </div>
+            </dl>
+            {!ranked && <p className="my-rank-hint">이 기간에 종료한 포지션이 없어 순위에 오르지 않았습니다.</p>}
+        </section>
+    );
+};
 
 const Leaderboard = () => {
     const { isLoggedIn, userId } = useContext(AuthContext);
     const [period, setPeriod] = useState('DAILY');
     const [sort, setSort] = useState('PROFIT_RATE');
     const [retryCount, setRetryCount] = useState(0);
-    const [board, setBoard] = useState({ status: 'loading', entries: [], startAt: null, message: '' });
+    const [board, setBoard] = useState({
+        status: 'loading',
+        entries: [],
+        startAt: null,
+        me: null,
+        totalCount: 0,
+        message: '',
+    });
 
     useEffect(() => {
         let cancelled = false;
@@ -47,6 +110,8 @@ const Leaderboard = () => {
                     status: 'ready',
                     entries: (data && data.entries) || [],
                     startAt: (data && data.startAt) || null,
+                    me: (data && data.me) || null,
+                    totalCount: (data && data.totalCount) || 0,
                     message: '',
                 });
             })
@@ -57,6 +122,8 @@ const Leaderboard = () => {
                     status: 'error',
                     entries: [],
                     startAt: null,
+                    me: null,
+                    totalCount: 0,
                     // 서버가 응답한 오류면 그 메시지를, 연결 실패면 안내 문구를 보여 준다.
                     message: error.status ? error.message : '순위를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.',
                 });
@@ -89,7 +156,7 @@ const Leaderboard = () => {
         if (board.entries.length === 0) {
             return (
                 <div className="leaderboard-state">
-                    이 기간에 청산·매도 체결이 있는 사용자가 아직 없습니다.
+                    이 기간에 포지션을 종료한 사용자가 아직 없습니다.
                 </div>
             );
         }
@@ -111,17 +178,20 @@ const Leaderboard = () => {
                 <tbody>
                     {board.entries.map((entry) => (
                         <tr key={entry.userId} className={isMe(entry) ? 'is-me' : ''}>
-                            <td className="col-rank">{entry.rank}</td>
+                            <td className="col-rank">
+                                <span className={`rank-badge ${entry.rank <= 3 ? `rank-${entry.rank}` : ''}`}>
+                                    {entry.rank}
+                                </span>
+                            </td>
                             <td className="col-nickname">
-                                {entry.nickname}
+                                <Link to={`/community/users/${entry.userId}`} className="leaderboard-user">
+                                    <Avatar user={entry} size={28} />
+                                    <span className="leaderboard-nickname">{entry.nickname}</span>
+                                </Link>
                                 {isMe(entry) && <span className="me-badge">나</span>}
                             </td>
-                            <td className={profitClass(entry.profitRate)}>
-                                {signed(entry.profitRate, `${Number(entry.profitRate).toFixed(2)}%`)}
-                            </td>
-                            <td className={profitClass(entry.profitAmount)}>
-                                {signed(entry.profitAmount, `${Number(entry.profitAmount).toLocaleString()} 원`)}
-                            </td>
+                            <td className={profitClass(entry.profitRate)}>{rateText(entry.profitRate)}</td>
+                            <td className={profitClass(entry.profitAmount)}>{amountText(entry.profitAmount)}</td>
                             <td>{Number(entry.tradeCount).toLocaleString()}</td>
                         </tr>
                     ))}
@@ -136,7 +206,8 @@ const Leaderboard = () => {
             <p className="leaderboard-note">
                 {basis} 지금까지의 순위입니다 (한국 시간 기준).
                 <br />
-                청산·매도로 확정된 실현 손익만 집계하며, 보유 중인 포지션의 평가 손익은 포함하지 않습니다.
+                포지션 종료(강제 청산 포함)로 확정된 실현 손익만 집계하며, 보유 중인 포지션의 평가 손익은 포함하지
+                않습니다.
             </p>
 
             <div className="leaderboard-controls">
@@ -165,6 +236,20 @@ const Leaderboard = () => {
                     ))}
                 </div>
             </div>
+
+            {board.me ? (
+                <MyRank me={board.me} totalCount={board.totalCount} />
+            ) : (
+                !isLoggedIn &&
+                board.status === 'ready' && (
+                    <section className="my-rank my-rank-guest" aria-label="내 순위">
+                        <p>로그인하면 이 기간의 내 순위를 맨 위에서 볼 수 있습니다.</p>
+                        <Link to="/login" className="my-rank-login">
+                            로그인
+                        </Link>
+                    </section>
+                )
+            )}
 
             <div className="leaderboard-table-wrap">{renderBody()}</div>
         </div>

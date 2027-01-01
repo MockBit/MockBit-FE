@@ -1,0 +1,661 @@
+/* 커뮤니티: 피드, 글 카드, 글쓰기, 사용자 프로필, 팔로워 목록 */
+.community-page {
+    box-sizing: border-box;
+    max-width: 680px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: calc(var(--navbar-height) + 2rem) 1rem 3rem;
+    color: var(--color-text);
+}
+
+.community-page *,
+.follow-list-body * {
+    box-sizing: border-box;
+}
+
+.community-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.community-note {
+    margin: 0 0 1.25rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.community-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+}
+
+.community-back:hover {
+    color: var(--color-text);
+}
+
+/* ---- 버튼 ---- */
+.community-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.community-button.small {
+    padding: 0.42rem 0.9rem;
+    font-size: 0.82rem;
+}
+
+.community-button.primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.community-button.primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.community-button.accent {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.community-button.accent:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
+
+.community-button.ghost {
+    border-color: var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text);
+}
+
+.community-button.ghost:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+}
+
+.community-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.community-button.primary:disabled {
+    background: var(--color-disabled);
+    color: var(--color-on-disabled);
+    opacity: 1;
+}
+
+/* 팔로잉 상태: 마우스를 올리면 "팔로우 취소"로 바뀐다 */
+.follow-button.is-following {
+    min-width: 5.6rem;
+    border-color: var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text);
+}
+
+.follow-button .follow-label-hover {
+    display: none;
+}
+
+.follow-button.is-following:hover:not(:disabled),
+.follow-button.is-following:focus-visible {
+    border-color: var(--color-short);
+    background: var(--color-short-tint);
+    color: var(--color-short);
+}
+
+.follow-button.is-following:hover:not(:disabled) .follow-label,
+.follow-button.is-following:focus-visible .follow-label {
+    display: none;
+}
+
+.follow-button.is-following:hover:not(:disabled) .follow-label-hover,
+.follow-button.is-following:focus-visible .follow-label-hover {
+    display: inline;
+}
+
+/* ---- 글쓰기 ---- */
+.composer {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.composer:focus-within {
+    border-color: var(--color-accent);
+}
+
+.composer-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.composer textarea {
+    display: block;
+    width: 100%;
+    min-height: 4.5rem;
+    padding: 0.4rem 0;
+    border: none;
+    outline: none;
+    resize: vertical;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.composer textarea::placeholder {
+    color: var(--color-text-muted);
+}
+
+.composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.composer-count {
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+.composer-count.is-over {
+    color: var(--color-error);
+}
+
+.composer-guest {
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+}
+
+.composer-guest p {
+    margin: 0;
+}
+
+/* ---- 탭과 정렬 ---- */
+.community-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.community-tabs {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.community-tabs button {
+    position: relative;
+    padding: 0.7rem 0.9rem;
+    border: none;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.community-tabs button:hover {
+    color: var(--color-text);
+}
+
+.community-tabs button.active {
+    color: var(--color-text);
+    font-weight: 700;
+}
+
+.community-tabs button.active::after {
+    content: '';
+    position: absolute;
+    left: 0.9rem;
+    right: 0.9rem;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--color-accent);
+}
+
+.community-segment {
+    display: flex;
+    margin-bottom: 0.4rem;
+    padding: 0.2rem;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.community-segment button {
+    padding: 0.35rem 0.8rem;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.community-segment button.active {
+    background: var(--color-segment-active);
+    color: var(--color-text);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+}
+
+/* ---- 글 목록과 글 카드 ---- */
+.post-list {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.post-card {
+    display: flex;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--color-border);
+    transition: background-color 0.15s ease;
+}
+
+.post-card:last-child {
+    border-bottom: none;
+}
+
+.post-card:hover {
+    background: var(--color-surface-subtle);
+}
+
+.post-avatar {
+    flex: none;
+    height: 40px;
+    border-radius: var(--radius-full);
+}
+
+.post-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.post-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    min-width: 0;
+    font-size: 0.9rem;
+}
+
+.post-author {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.post-author:hover {
+    text-decoration: underline;
+}
+
+.post-dot,
+.post-time {
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+.post-time {
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.post-time:hover {
+    text-decoration: underline;
+}
+
+/* 본문은 줄바꿈을 그대로 보여 주고, 띄어쓰기 없는 긴 글도 카드 안에서 줄을 바꾼다 */
+.post-content {
+    margin: 0.3rem 0 0.6rem;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--color-text-body);
+}
+
+.post-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: -0.5rem;
+}
+
+.post-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 3.4rem;
+    padding: 0.35rem 0.5rem;
+    border: none;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.post-action:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.post-action.like:hover,
+.post-action.like.is-on {
+    color: var(--color-like);
+}
+
+.post-action.like:hover {
+    background: var(--color-like-soft);
+}
+
+.post-action.repost:hover,
+.post-action.repost.is-on {
+    color: var(--color-repost);
+}
+
+.post-action.repost:hover {
+    background: var(--color-repost-soft);
+}
+
+.post-action.is-on {
+    font-weight: 700;
+}
+
+.post-action.delete {
+    min-width: 0;
+    margin-left: auto;
+}
+
+.post-action.delete:hover,
+.post-action.danger {
+    color: var(--color-short);
+}
+
+.post-action.delete:hover,
+.post-action.danger:hover:not(:disabled) {
+    background: var(--color-short-tint);
+    color: var(--color-short);
+}
+
+.post-delete-confirm {
+    display: inline-flex;
+    gap: 0.25rem;
+    margin-left: auto;
+}
+
+.post-delete-confirm .post-action {
+    min-width: 0;
+    font-weight: 600;
+}
+
+/* 불러오는 동안 보이는 자리 표시 */
+.post-skeleton:hover {
+    background: transparent;
+}
+
+.skeleton-avatar,
+.skeleton-line {
+    display: block;
+    background: var(--color-surface);
+    animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.skeleton-avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+}
+
+.skeleton-line {
+    height: 0.8rem;
+    margin: 0.35rem 0 0.7rem;
+    border-radius: 4px;
+}
+
+.skeleton-line.short {
+    width: 30%;
+}
+
+.skeleton-line.medium {
+    width: 65%;
+}
+
+@keyframes skeleton-pulse {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-avatar,
+    .skeleton-line {
+        animation: none;
+    }
+}
+
+/* 비어 있음, 실패, 로그인 안내 */
+.community-state {
+    padding: 3rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    text-align: center;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.community-state p {
+    margin: 0;
+}
+
+.load-more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 0 0;
+}
+
+.load-more-error {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-error);
+}
+
+/* ---- 사용자 프로필 ---- */
+.profile-card {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(120deg, var(--color-accent-soft), transparent 60%), var(--color-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.profile-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.6rem;
+}
+
+.profile-nickname {
+    margin: 0;
+    min-width: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.profile-stats {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    list-style: none;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+}
+
+.profile-stats strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.profile-stats button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+.profile-stats button:hover {
+    text-decoration: underline;
+}
+
+/* ---- 팔로워·팔로잉 목록 창 ---- */
+.follow-list-body {
+    max-height: min(60vh, 26rem);
+    margin: 0 -0.5rem;
+    padding: 0 0.5rem;
+    overflow-y: auto;
+}
+
+.follow-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.follow-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0;
+}
+
+.follow-list-user {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.follow-list-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.follow-list-user:hover .follow-list-name {
+    text-decoration: underline;
+}
+
+.follow-list-state {
+    margin: 0;
+    padding: 1.5rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+.follow-list-state p {
+    margin: 0;
+}
+
+.follow-list-close {
+    flex: 1;
+}
+
+.me-chip {
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--radius-full);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+@media (max-width: 480px) {
+    .community-page {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .profile-card {
+        padding: 1.1rem;
+        gap: 0.9rem;
+    }
+
+    .composer-guest {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

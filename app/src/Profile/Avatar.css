@@ -1,0 +1,24 @@
+/* 프로필 사진과 기본 프로필 */
+.avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    object-fit: cover;
+    background: var(--color-surface);
+    user-select: none;
+}
+
+/* 기본 프로필(사진이 없는 사용자): 닉네임 첫 글자. 색상(--avatar-hue)만 사용자마다 다르다 (Avatar.js). */
+.avatar-default {
+    font-weight: 700;
+    line-height: 1;
+    background: hsl(var(--avatar-hue, 220) 60% 88%);
+    color: hsl(var(--avatar-hue, 220) 50% 32%);
+}
+
+:root[data-theme='dark'] .avatar-default {
+    background: hsl(var(--avatar-hue, 220) 38% 28%);
+    color: hsl(var(--avatar-hue, 220) 75% 85%);
+}

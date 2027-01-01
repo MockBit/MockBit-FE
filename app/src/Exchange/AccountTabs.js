@@ -4,8 +4,9 @@ import PositionCard from './PositionCard';
 import OpenOrdersTable from './OpenOrdersTable';
 import RecentTradesTable from './RecentTradesTable';
 
-// 차트 아래 탭: 포지션 / 미체결 주문 / 최근 체결
+// 차트 아래 탭: market 종목의 포지션 / 미체결 주문 / 최근 체결
 const AccountTabs = ({
+    market,
     isLoggedIn,
     position,
     pendingOrders,
@@ -35,6 +36,7 @@ const AccountTabs = ({
         if (activeTab === 'position') {
             return (
                 <PositionCard
+                    market={market}
                     position={position}
                     warningRatio={warningRatio}
                     onClose={onClosePosition}

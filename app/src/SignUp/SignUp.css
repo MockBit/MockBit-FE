@@ -1,104 +1,175 @@
+/* 회원가입 화면 */
 .signup-container {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
-    background-color: var(--color-bg);
-  }
-  
-  .signup-box {
-    background: var(--color-card);
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: calc(var(--navbar-height) + 1.5rem) 1rem 2rem;
+    background:
+        radial-gradient(60rem 30rem at 50% -10%, var(--color-accent-soft), transparent 70%),
+        var(--color-bg);
+}
+
+.signup-box {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 420px;
     padding: 2rem;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
-    width: 350px;
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-md);
     text-align: center;
-  }
-  
-  .signup-title {
-    font-size: 1.8rem;
-    margin-bottom: 1.5rem;
-    color: var(--color-text-body);
-  }
-  
-  .input-group {
+}
+
+.signup-title {
+    margin: 0 0 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+}
+
+.signup-container .input-group {
     display: flex;
     flex-direction: column;
     margin-bottom: 1rem;
     text-align: left;
-  }
-  
-  .input-group label {
-    font-size: 0.9rem;
-    margin-bottom: 0.3rem;
+}
+
+.signup-container .input-group label {
+    font-size: 0.85rem;
+    margin-bottom: 0.35rem;
     color: var(--color-text-label);
-  }
-  
-  .input-wrapper {
-    display: flex;
-    align-items: center;
-  }
-  
-  .input-group input {
-    flex-grow: 1;
-    padding: 0.8rem;
+}
+
+.signup-container .input-group input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.7rem 0.8rem;
     border: 1px solid var(--color-border-strong);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     font-size: 1rem;
     outline: none;
     background-color: var(--color-input-bg);
     color: var(--color-input-text);
-  }
-  
-  .check-button {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.signup-container .input-group input:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.signup-container .input-wrapper {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.signup-container .input-wrapper input {
+    flex: 1;
+}
+
+.check-button,
+.signup-container .icon-button {
+    flex: none;
+    border: none;
+    border-radius: var(--radius-sm);
     background: var(--color-neutral);
     color: var(--color-on-neutral);
-    padding: 0.8rem;
-    border: none;
-    border-radius: 5px;
-    font-size: 0.9rem;
-    font-weight: bold;
     cursor: pointer;
-    margin-left: 10px;
-    transition: background 0.3s ease;
-  }
-  
-  .check-button:hover {
+    transition: background-color 0.2s ease;
+}
+
+.check-button {
+    padding: 0 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* 닉네임 다시 생성 */
+.signup-container .icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+}
+
+.check-button:hover:not(:disabled),
+.signup-container .icon-button:hover:not(:disabled) {
     background: var(--color-neutral-hover);
-  }
-  
-  .success-text {
+}
+
+.check-button:disabled,
+.signup-container .icon-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.signup-container .spinning {
+    animation: signup-spin 0.8s linear infinite;
+}
+
+@keyframes signup-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.success-text,
+.error-text {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+}
+
+.success-text {
     color: var(--color-success);
-    font-size: 0.8rem;
-    margin-top: 0.3rem;
-  }
-  
-  .error-text {
+}
+
+.error-text {
     color: var(--color-error);
-    font-size: 0.8rem;
-    margin-top: 0.3rem;
-  }
-  
-  .signup-button {
+}
+
+.signup-box .signup-button {
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border: none;
+    border-radius: var(--radius-sm);
     background: var(--color-primary);
     color: var(--color-on-primary);
-    padding: 0.8rem;
-    border: none;
-    border-radius: 5px;
     font-size: 1rem;
-    font-weight: bold;
+    font-weight: 600;
     cursor: pointer;
-    width: 100%;
-    transition: background 0.3s ease;
-  }
-  
-  .signup-button:hover {
+    transition: background-color 0.2s ease;
+}
+
+.signup-box .signup-button:hover {
     background: var(--color-primary-hover);
-  }
-  
-  .signup-button:disabled {
+}
+
+.signup-box .signup-button:disabled {
     background: var(--color-disabled);
     color: var(--color-on-disabled);
     cursor: not-allowed;
-  }
-  
+}
+
+.signup-footer {
+    margin: 1.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+}
+
+.signup-footer a {
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.signup-footer a:hover {
+    text-decoration: underline;
+}

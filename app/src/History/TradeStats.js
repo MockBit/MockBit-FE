@@ -1,30 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { request } from '../api/client';
-import { formatWon, profitClass, withSign } from '../format';
+import { fetchTradeStats } from '../api/trading';
+import { CURRENCY_NAME, formatWin, profitClass, withSign } from '../format';
 import ProfitChart from './ProfitChart';
 import './TradeStats.css';
 
 const PERIODS = [7, 30, 90];
 const DEFAULT_DAYS = 30;
 
-const signedWon = (value) => withSign(value, formatWon(value));
+const signedWin = (value) => withSign(value, formatWin(value));
 
 // 요약 카드. 손익 금액만 수익/손실 색을 입힌다.
 const toTiles = (summary) => [
-    { label: '실현 손익', value: signedWon(summary.realizedProfit), tone: profitClass(summary.realizedProfit) },
+    { label: '실현 손익', value: signedWin(summary.realizedProfit), tone: profitClass(summary.realizedProfit) },
     {
         label: '승률',
         value: `${Number(summary.winRate).toFixed(2)}%`,
         sub: `${summary.winCount}승 ${summary.lossCount}패 (손익 0은 제외)`,
     },
     {
-        label: '청산 횟수',
+        label: '종료 횟수',
         value: `${Number(summary.closedCount).toLocaleString('ko-KR')}건`,
         sub: `강제 청산 ${Number(summary.liquidationCount).toLocaleString('ko-KR')}건 포함`,
     },
-    { label: '평균 손익', value: signedWon(summary.averageProfit), tone: profitClass(summary.averageProfit) },
-    { label: '최대 수익', value: signedWon(summary.bestProfit), tone: profitClass(summary.bestProfit) },
-    { label: '최대 손실', value: signedWon(summary.worstProfit), tone: profitClass(summary.worstProfit) },
+    { label: '평균 손익', value: signedWin(summary.averageProfit), tone: profitClass(summary.averageProfit) },
+    { label: '최대 수익', value: signedWin(summary.bestProfit), tone: profitClass(summary.bestProfit) },
+    { label: '최대 손실', value: signedWin(summary.worstProfit), tone: profitClass(summary.worstProfit) },
 ];
 
 // 거래 통계: 기간(7/30/90일)별 요약 카드와 누적 실현 손익 그래프. 로그인한 사용자에게만 보여 준다.
@@ -38,7 +38,7 @@ const TradeStats = () => {
         let cancelled = false;
         setStats((prev) => ({ ...prev, status: 'loading' }));
 
-        request(`/api/orders/stats?days=${days}`)
+        fetchTradeStats(days)
             .then((data) => {
                 if (!cancelled) setStats({ status: 'ready', data, message: '' });
             })
@@ -92,7 +92,7 @@ const TradeStats = () => {
                 <div className="stats-chart-card viz-root">
                     <div className="stats-chart-header">
                         <h4>
-                            누적 실현 손익 <span className="stats-chart-unit">(원)</span>
+                            누적 실현 손익 <span className="stats-chart-unit">({CURRENCY_NAME})</span>
                         </h4>
                         {hasTrades && (
                             <button className="stats-view-toggle" onClick={() => setShowTable((value) => !value)}>
@@ -100,7 +100,7 @@ const TradeStats = () => {
                             </button>
                         )}
                     </div>
-                    {!hasTrades && <p className="history-state">이 기간에 청산·매도 체결이 없습니다.</p>}
+                    {!hasTrades && <p className="history-state">이 기간에 종료된 포지션이 없습니다.</p>}
                     {hasTrades && !showTable && <ProfitChart daily={data.daily} />}
                     {hasTrades && showTable && (
                         <div className="stats-table-wrap">
@@ -110,15 +110,15 @@ const TradeStats = () => {
                                         <th className="col-text">날짜</th>
                                         <th>실현 손익</th>
                                         <th>누적 실현 손익</th>
-                                        <th>청산 수</th>
+                                        <th>종료 수</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {[...data.daily].reverse().map((day) => (
                                         <tr key={day.date}>
                                             <td className="col-text">{day.date.replace(/-/g, '.')}</td>
-                                            <td className={profitClass(day.realizedProfit)}>{signedWon(day.realizedProfit)}</td>
-                                            <td className={profitClass(day.cumulativeProfit)}>{signedWon(day.cumulativeProfit)}</td>
+                                            <td className={profitClass(day.realizedProfit)}>{signedWin(day.realizedProfit)}</td>
+                                            <td className={profitClass(day.cumulativeProfit)}>{signedWin(day.cumulativeProfit)}</td>
                                             <td>{Number(day.closedCount).toLocaleString('ko-KR')}</td>
                                         </tr>
                                     ))}

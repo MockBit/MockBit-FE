@@ -1,4 +1,4 @@
-/* 거래 화면: 상단 시세 바 / 차트 + 주문 패널 / 포지션·주문 탭 */
+/* 거래 화면: 상단 시세 바 / 차트 + 호가 + 주문 패널 / 포지션·주문 탭 */
 .exchange-page {
     min-height: 100vh;
     padding: calc(var(--navbar-height) + 0.75rem) 0.75rem 1.5rem;
@@ -18,10 +18,10 @@
 
 .exchange-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 230px 340px;
     grid-template-areas:
-        'chart order'
-        'account order';
+        'chart book order'
+        'account account order';
     /* 주문 패널이 더 길 때 남는 높이는 아래쪽(포지션·주문 탭)이 가져간다. */
     grid-template-rows: auto 1fr;
     gap: 0.75rem;
@@ -33,6 +33,14 @@
     min-width: 0;
 }
 
+/* 넓은 화면에서 호가창은 차트 옆에 서고, 높이는 차트에 맞춘다(자기 내용으로 행 높이를 늘리지 않는다). */
+.exchange-book {
+    grid-area: book;
+    min-width: 0;
+    align-self: stretch;
+    contain: size;
+}
+
 .exchange-order {
     grid-area: order;
 }
@@ -42,12 +50,29 @@
     min-width: 0;
 }
 
+/* 중간 폭: 호가창이 차트 아래로 내려가 매수·매도를 좌우로 나눠 보여 준다. */
+@media (max-width: 1279px) {
+    .exchange-grid {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        grid-template-areas:
+            'chart order'
+            'book order'
+            'account order';
+        grid-template-rows: auto auto 1fr;
+    }
+
+    .exchange-book {
+        contain: none;
+    }
+}
+
 @media (max-width: 960px) {
     .exchange-grid {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: none;
         grid-template-areas:
             'chart'
+            'book'
             'order'
             'account';
     }
@@ -136,6 +161,190 @@
     width: 100%;
     height: 52vh;
     min-height: 360px;
+}
+
+/* 호가창. 넓은 화면: 위에서 아래로 매도(높은 가격부터) → 현재가 → 매수. */
+.orderbook {
+    height: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 0.6rem 0 0.5rem;
+    font-size: 0.78rem;
+}
+
+.orderbook-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.1rem 0.5rem;
+    padding: 0 0.75rem 0.4rem;
+}
+
+.orderbook-title strong {
+    font-size: 0.9rem;
+}
+
+.orderbook-title span,
+.orderbook-columns,
+.orderbook-mid span {
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.orderbook-loading {
+    margin: 0;
+    padding: 2rem 0.75rem;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+.orderbook-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.orderbook-side {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.orderbook-columns {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.2rem 0.75rem;
+}
+
+.orderbook-side.bids .orderbook-columns {
+    display: none;
+}
+
+.orderbook-rows {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 매도 호가는 현재가에 가까운 단계가 아래에 오도록 뒤집는다. */
+.orderbook-side.asks .orderbook-rows {
+    flex-direction: column-reverse;
+}
+
+.orderbook-row {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 16px;
+    max-height: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 0.75rem;
+    border: none;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.orderbook-row:hover,
+.orderbook-row:focus-visible {
+    background: var(--color-surface-hover);
+}
+
+/* 잔량 막대: 보이는 단계 중 가장 큰 잔량 대비 비율 */
+.orderbook-bar {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    right: 0;
+    border-radius: 2px 0 0 2px;
+    pointer-events: none;
+}
+
+.orderbook-side.asks .orderbook-bar {
+    background: var(--color-short-tint);
+}
+
+.orderbook-side.bids .orderbook-bar {
+    background: var(--color-long-tint);
+}
+
+.orderbook-price,
+.orderbook-size {
+    position: relative;
+}
+
+.orderbook-side.asks .orderbook-price {
+    color: var(--color-short);
+}
+
+.orderbook-side.bids .orderbook-price {
+    color: var(--color-long);
+}
+
+.orderbook-mid {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0.2rem 0;
+    padding: 0.4rem 0.75rem;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.orderbook-mid strong {
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 중간 폭 이하: 현재가 아래에 매수(왼쪽)·매도(오른쪽)를 나란히 두고, 현재가에 가까운 6단계만 보여 준다. */
+@media (max-width: 1279px) {
+    .orderbook-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            'mid mid'
+            'bids asks';
+    }
+
+    .orderbook-mid {
+        grid-area: mid;
+        margin-top: 0;
+        border-top: none;
+    }
+
+    .orderbook-side.asks {
+        grid-area: asks;
+    }
+
+    .orderbook-side.bids {
+        grid-area: bids;
+    }
+
+    .orderbook-side.bids .orderbook-columns {
+        display: flex;
+    }
+
+    .orderbook-side.asks .orderbook-rows {
+        flex-direction: column;
+    }
+
+    .orderbook-row {
+        flex: none;
+        height: 24px;
+        max-height: none;
+    }
+
+    .orderbook-rows > :nth-child(n + 7) {
+        display: none;
+    }
 }
 
 /* 주문 패널 */
@@ -680,90 +889,6 @@
 .row-actions button.danger {
     border-color: var(--color-short);
     color: var(--color-short);
-}
-
-/* 창(청산, 익절·손절, 충전) */
-.modal-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2000;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 1rem;
-    background: var(--color-overlay);
-}
-
-.modal-content {
-    width: 400px;
-    max-width: 100%;
-    max-height: calc(100vh - 2rem);
-    overflow-y: auto;
-    padding: 1.5rem;
-    border-radius: 8px;
-    background: var(--color-card);
-    color: var(--color-text);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-    animation: modal-in 0.2s ease;
-}
-
-.modal-content h3 {
-    margin: 0 0 1rem;
-    font-size: 1.1rem;
-}
-
-.modal-content form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.9rem;
-}
-
-.modal-buttons {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-}
-
-@keyframes modal-in {
-    from {
-        opacity: 0;
-        transform: translateY(-12px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.modal-primary-button,
-.modal-secondary-button {
-    padding: 0.7rem 1rem;
-    border-radius: 6px;
-    font-size: 0.95rem;
-    cursor: pointer;
-}
-
-.modal-primary-button {
-    flex: 1;
-    border: none;
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-}
-
-.modal-primary-button:hover:not(:disabled) {
-    background: var(--color-primary-hover);
-}
-
-.modal-primary-button:disabled {
-    background: var(--color-disabled);
-    color: var(--color-on-disabled);
-    cursor: not-allowed;
-}
-
-.modal-secondary-button {
-    border: 1px solid var(--color-border-strong);
-    background: transparent;
-    color: var(--color-text);
 }
 
 /* 광고 보고 충전 */

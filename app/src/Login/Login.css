@@ -1,87 +1,102 @@
+/* 로그인 화면 */
 .login-container {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
-    background-color: var(--color-bg);
-  }
-  
-  .login-box {
-    background: var(--color-card);
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: calc(var(--navbar-height) + 1.5rem) 1rem 2rem;
+    background:
+        radial-gradient(60rem 30rem at 50% -10%, var(--color-accent-soft), transparent 70%),
+        var(--color-bg);
+}
+
+.login-box {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 380px;
     padding: 2rem;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
-    width: 350px;
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-md);
     text-align: center;
-  }
-  
-  .login-title {
-    font-size: 1.8rem;
-    margin-bottom: 1.5rem;
-    color: var(--color-text-body);
-  }
-  
-  .input-group {
+}
+
+.login-title {
+    margin: 0 0 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+}
+
+.login-container .input-group {
     display: flex;
     flex-direction: column;
     margin-bottom: 1rem;
     text-align: left;
-  }
-  
-  .input-group label {
-    font-size: 0.9rem;
-    margin-bottom: 0.3rem;
+}
+
+.login-container .input-group label {
+    font-size: 0.85rem;
+    margin-bottom: 0.35rem;
     color: var(--color-text-label);
-  }
-  
-  .input-group input {
-    padding: 0.8rem;
+}
+
+.login-container .input-group input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.7rem 0.8rem;
     border: 1px solid var(--color-border-strong);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     font-size: 1rem;
     outline: none;
     background-color: var(--color-input-bg);
     color: var(--color-input-text);
-  }
-  
-  .login-button {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.login-container .input-group input:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.login-button,
+.login-box .signup-button {
+    width: 100%;
+    padding: 0.75rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.login-button {
     background: var(--color-primary);
     color: var(--color-on-primary);
-    padding: 0.8rem;
-    border: none;
-    border-radius: 5px;
-    font-size: 1rem;
-    font-weight: bold;
-    cursor: pointer;
-    width: 100%;
-    transition: background 0.3s ease;
-  }
-  
-  .login-button:hover {
+}
+
+.login-button:hover {
     background: var(--color-primary-hover);
-  }
-  
-  .signup-button {
+}
+
+.login-box .signup-button {
+    margin-top: 0.75rem;
     background: var(--color-neutral);
-    color: var(--color-on-neutral-muted);
-    padding: 0.8rem;
-    border: none;
-    border-radius: 5px;
-    font-size: 1rem;
-    font-weight: bold;
-    cursor: pointer;
-    width: 100%;
-    margin-top: 1rem;
-    transition: background 0.3s ease;
-  }
-  
-  .signup-button:hover {
+    color: var(--color-on-neutral);
+}
+
+.login-box .signup-button:hover {
     background: var(--color-neutral-hover);
-  }
-  
-  .login-error {
+}
+
+.login-error {
     margin: 0 0 1rem;
     font-size: 0.9rem;
     text-align: left;
     color: var(--color-error);
-  }
+}

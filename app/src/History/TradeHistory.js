@@ -1,8 +1,9 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../Login/AuthContext';
-import { request } from '../api/client';
-import { EMPTY, formatBtc, formatDateTime, formatWon, hasValue, profitClass, withSign } from '../format';
+import { useMarkets } from '../Market/MarketContext';
+import { fetchTradeHistory } from '../api/trading';
+import { EMPTY, formatDateTime, formatQuantity, formatWin, hasValue, profitClass, withSign } from '../format';
 import { positionClass, positionLabel, tradeSideLabel, tradeTypeLabel } from './tradeFormat';
 import TradeStats from './TradeStats';
 import './TradeHistory.css';
@@ -20,6 +21,7 @@ const initialHistory = {
 
 const TradeHistory = () => {
     const { isLoggedIn, authChecked } = useContext(AuthContext);
+    const { markets, getMarket } = useMarkets();
     const [page, setPage] = useState(0);
     const [retryCount, setRetryCount] = useState(0);
     const [history, setHistory] = useState(initialHistory);
@@ -31,17 +33,9 @@ const TradeHistory = () => {
         let cancelled = false;
         setHistory((prev) => ({ ...prev, status: 'loading' }));
 
-        request(`/api/orders/history?page=${page}&size=${PAGE_SIZE}`)
+        fetchTradeHistory(page, PAGE_SIZE)
             .then((data) => {
-                if (cancelled) return;
-                setHistory({
-                    status: 'ready',
-                    trades: (data && data.trades) || [],
-                    totalElements: (data && data.totalElements) || 0,
-                    totalPages: (data && data.totalPages) || 0,
-                    hasNext: Boolean(data && data.hasNext),
-                    message: '',
-                });
+                if (!cancelled) setHistory({ ...data, status: 'ready', message: '' });
             })
             .catch((error) => {
                 if (cancelled) return;
@@ -65,11 +59,13 @@ const TradeHistory = () => {
     const isLoading = history.status === 'loading';
     const needsLogin = authChecked && (!isLoggedIn || history.status === 'unauthorized');
     const showPagination = !needsLogin && history.status !== 'error' && history.totalPages > 0;
+    // 종목이 하나면 수량 열 제목에 단위를 적고, 둘 이상이면 종목 열을 따로 보여 준다.
+    const showSymbol = markets.length > 1;
 
     // 이 기능 이전에 체결된 기록은 일부 값이 null(또는 "NONE")이라 그때는 "-"를 보여 준다.
     // 손익 색상과 부호는 거래소·랭킹 화면과 같은 규칙을 쓴다 (0 이상이면 수익 색).
     const renderProfit = (value) =>
-        hasValue(value) ? <td className={profitClass(value)}>{withSign(value, formatWon(value))}</td> : <td>{EMPTY}</td>;
+        hasValue(value) ? <td className={profitClass(value)}>{withSign(value, formatWin(value))}</td> : <td>{EMPTY}</td>;
 
     const renderBody = () => {
         if (needsLogin) {
@@ -103,30 +99,37 @@ const TradeHistory = () => {
                 <thead>
                     <tr>
                         <th className="col-text">체결 시각</th>
+                        {showSymbol && <th className="col-text">종목</th>}
                         <th className="col-text">구분</th>
                         <th className="col-text">포지션</th>
                         <th className="col-text">유형</th>
                         <th>체결가</th>
-                        <th>수량(BTC)</th>
+                        <th>{showSymbol ? '수량' : `수량(${markets[0].symbol})`}</th>
                         <th>증거금</th>
                         <th>레버리지</th>
                         <th>실현 손익</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {history.trades.map((trade) => (
-                        <tr key={trade.id}>
-                            <td className="col-text">{formatDateTime(trade.executedAt)}</td>
-                            <td className="col-text">{tradeSideLabel(trade)}</td>
-                            <td className={`col-text ${positionClass(trade.position)}`}>{positionLabel(trade.position)}</td>
-                            <td className="col-text">{tradeTypeLabel(trade)}</td>
-                            <td>{formatWon(trade.price)}</td>
-                            <td>{formatBtc(trade.btcAmount)}</td>
-                            <td>{formatWon(trade.margin)}</td>
-                            <td>{hasValue(trade.leverage) ? `${trade.leverage}x` : EMPTY}</td>
-                            {renderProfit(trade.realizedProfit)}
-                        </tr>
-                    ))}
+                    {history.trades.map((trade) => {
+                        const market = getMarket(trade.symbol);
+                        return (
+                            <tr key={trade.id}>
+                                <td className="col-text">{formatDateTime(trade.executedAt)}</td>
+                                {showSymbol && <td className="col-text">{market.symbol}</td>}
+                                <td className="col-text">{tradeSideLabel(trade)}</td>
+                                <td className={`col-text ${positionClass(trade.position)}`}>
+                                    {positionLabel(trade.position)}
+                                </td>
+                                <td className="col-text">{tradeTypeLabel(trade)}</td>
+                                <td>{formatWin(trade.price, market.priceDecimals)}</td>
+                                <td>{formatQuantity(trade.quantity, market)}</td>
+                                <td>{formatWin(trade.margin)}</td>
+                                <td>{hasValue(trade.leverage) ? `${trade.leverage}x` : EMPTY}</td>
+                                {renderProfit(trade.realizedProfit)}
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
         );
@@ -136,8 +139,8 @@ const TradeHistory = () => {
         <div className="history-page">
             <h2 className="history-title">투자내역</h2>
             <p className="history-note">
-                실현 손익은 매도·강제 청산·익절·손절로 확정된 금액이며, 진입 기록에는 표시되지 않습니다. 시각은 한국
-                시간 기준입니다.
+                실현 손익은 포지션 종료(익절·손절 포함)와 강제 청산으로 확정된 금액이며, 진입 기록에는 표시되지
+                않습니다. 시각은 한국 시간 기준입니다.
             </p>
 
             {authChecked && !needsLogin && <TradeStats />}

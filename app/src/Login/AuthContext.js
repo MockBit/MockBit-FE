@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import { apiUrl } from '../config';
+import { fetchMe } from '../api/users';
 
 export const AuthContext = createContext();
 
@@ -8,6 +9,9 @@ export const AuthProvider = ({ children }) => {
     const [userId, setUserId] = useState(null);
     // 로그인 상태 확인이 끝났는지. 끝나기 전에는 isLoggedIn이 false여도 비로그인으로 단정할 수 없다.
     const [authChecked, setAuthChecked] = useState(false);
+    // 로그인한 사용자의 계정({ id, userid, nickname, profileImageUrl }). 내비게이션과 커뮤니티가 쓴다.
+    // 닉네임이나 프로필 사진을 바꾸면 setProfile로 갱신한다.
+    const [profile, setProfile] = useState(null);
 
     useEffect(() => {
         const checkLoginStatus = async () => {
@@ -31,8 +35,26 @@ export const AuthProvider = ({ children }) => {
         checkLoginStatus();
     }, []);
 
+    useEffect(() => {
+        if (!isLoggedIn) {
+            setProfile(null);
+            return undefined;
+        }
+        let cancelled = false;
+        fetchMe()
+            .then((data) => {
+                if (!cancelled) setProfile(data);
+            })
+            .catch((error) => console.error('내 정보 조회 오류:', error));
+        return () => {
+            cancelled = true;
+        };
+    }, [isLoggedIn]);
+
     return (
-        <AuthContext.Provider value={{ isLoggedIn, setIsLoggedIn, userId, setUserId, authChecked }}>
+        <AuthContext.Provider
+            value={{ isLoggedIn, setIsLoggedIn, userId, setUserId, authChecked, profile, setProfile }}
+        >
             {children}
         </AuthContext.Provider>
     );

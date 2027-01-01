@@ -1,14 +1,23 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../Login/AuthContext';
+import { useMarkets } from '../Market/MarketContext';
 import { useToast } from '../Toast/ToastContext';
-import { request } from '../api/client';
+import {
+    cancelOrder,
+    fetchPosition,
+    placeCloseOrder,
+    placeEntryOrder,
+    toProfitUpdate,
+    updateTpSl,
+} from '../api/trading';
 import { subscribeUpbit } from './upbit';
 import { useProfitSocket } from './useProfitSocket';
 import { ORDER_SETTLE_DELAY_MS, useTradingAccount } from './useTradingAccount';
-import { SIDE_LABELS, toSide, unrealizedProfit } from './tradingMath';
+import { SIDE_LABELS, unrealizedProfit } from './tradingMath';
 import TickerBar from './TickerBar';
 import PriceChart from './PriceChart';
+import OrderBook from './OrderBook';
 import OrderPanel from './OrderPanel';
 import AccountTabs from './AccountTabs';
 import ClosePositionModal from './ClosePositionModal';
@@ -29,16 +38,10 @@ const NOTIFICATION_TOAST_TYPES = {
 };
 const NOTIFICATION_FALLBACK_MESSAGES = {
     LIMIT_FILLED: '지정가 주문이 체결되었습니다.',
-    TAKE_PROFIT: '익절가에 도달해 포지션이 청산되었습니다.',
-    STOP_LOSS: '손절가에 도달해 포지션이 청산되었습니다.',
+    TAKE_PROFIT: '익절가에 도달해 포지션이 종료되었습니다.',
+    STOP_LOSS: '손절가에 도달해 포지션이 종료되었습니다.',
     LIQUIDATION: '포지션이 강제 청산되었습니다.',
     LIMIT_REJECTED: '지정가 주문이 거부되어 취소되었습니다.',
-};
-
-const toNumberOrNull = (value) => {
-    if (value === null || value === undefined) return null;
-    const number = Number(value);
-    return Number.isFinite(number) ? number : null;
 };
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -46,9 +49,14 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // 서버가 응답한 오류면 그 메시지를, 연결 실패면 안내 문구를 보여 준다.
 const errorText = (error) => (error.status ? error.message : '서버에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.');
 
-const Exchange = () => {
+// 이미 걸려 있는 익절·손절가를 다시 보낼 때의 값.
+const priceOrNull = (price) => (price !== null ? String(price) : null);
+
+// market 종목의 거래 화면: 시세 바 / 차트 + 호가 + 주문 패널 / 포지션·주문 탭
+const TradingView = ({ market }) => {
     const navigate = useNavigate();
     const { isLoggedIn } = useContext(AuthContext);
+    const { tradingConfig } = useMarkets();
     const showToast = useToast();
     const {
         balance,
@@ -56,27 +64,28 @@ const Exchange = () => {
         pendingOrders,
         recentTrades,
         rechargeInfo,
-        config,
         refresh,
         refreshAfterOrder,
         applyRecharge,
         applyPosition,
-    } = useTradingAccount(isLoggedIn);
+    } = useTradingAccount(isLoggedIn, market.symbol);
 
     // 업비트 시세: { price, changeRate, changePrice, high, low, tradeValue24h }
     const [ticker, setTicker] = useState(null);
     // 웹소켓으로 받은 실시간 손익: { side, profitAmount, roe, marginRatio, currentPrice }
     const [live, setLive] = useState(null);
-    const [closeType, setCloseType] = useState(null); // 청산 창: 'market' | 'limit' | null
+    const [closeType, setCloseType] = useState(null); // 포지션 종료 창: 'market' | 'limit' | null
     const [showTpSl, setShowTpSl] = useState(false);
     const [showRecharge, setShowRecharge] = useState(false);
-    // 포지션의 방향·수량·평단가·청산가·익절가·손절가를 이어 붙인 값. 바뀌면 계좌를 다시 조회한다.
+    // 호가창에서 고른 가격({ price, seq }). 같은 가격을 다시 눌러도 주문 패널이 알 수 있게 번호를 붙인다.
+    const [pickedPrice, setPickedPrice] = useState(null);
+    // 마지막으로 받은 포지션 상태. 바뀌면 계좌를 다시 조회한다.
     const positionSignature = useRef('');
 
     useEffect(() => {
         let latest = null;
         let timer = null;
-        const socket = subscribeUpbit('ticker', (message) => {
+        const socket = subscribeUpbit('ticker', market.upbitCode, (message) => {
             latest = {
                 price: message.trade_price,
                 changeRate: message.signed_change_rate,
@@ -95,37 +104,31 @@ const Exchange = () => {
             socket.close();
             clearTimeout(timer);
         };
-    }, []);
+    }, [market.upbitCode]);
 
     const handleProfit = useCallback(
         (data) => {
-            // position은 "LONG", "SHORT", 또는 포지션이 전부 닫혔을 때 "NONE"이다.
-            const side = toSide(data.position);
+            const update = toProfitUpdate(data);
+            // 종목이 여럿이면 종목별로 메시지가 온다. 이 화면의 종목이 아니면 넘긴다.
+            if (update.symbol !== market.symbol) return;
+
             setLive(
-                side
+                update.side
                     ? {
-                          side,
-                          profitAmount: Number(data.profitAmount),
-                          roe: toNumberOrNull(data.roe),
-                          marginRatio: toNumberOrNull(data.marginRatio),
-                          currentPrice: toNumberOrNull(data.currentPrice),
+                          side: update.side,
+                          profitAmount: update.profitAmount,
+                          roe: update.roe,
+                          marginRatio: update.marginRatio,
+                          currentPrice: update.currentPrice,
                       }
                     : null
             );
-            const signature = [
-                side,
-                data.btcBalance,
-                data.avgEntryPrice,
-                data.liquidationPrice,
-                data.takeProfitPrice,
-                data.stopLossPrice,
-            ].join('|');
-            if (signature !== positionSignature.current) {
-                positionSignature.current = signature;
+            if (update.signature !== positionSignature.current) {
+                positionSignature.current = update.signature;
                 refresh();
             }
         },
-        [refresh]
+        [market.symbol, refresh]
     );
 
     // 지정가 체결, 익절·손절, 강제 청산 등은 화면 밖에서 일어나므로 알림을 띄우고 계좌를 다시 조회한다.
@@ -152,7 +155,7 @@ const Exchange = () => {
         if (socketStatus !== 'open') setLive(null);
     }, [socketStatus]);
 
-    // 포지션이 전부 닫히면 청산·익절손절 창도 닫는다.
+    // 포지션이 전부 닫히면 종료·익절손절 창도 닫는다.
     useEffect(() => {
         if (!position) {
             setCloseType(null);
@@ -169,7 +172,7 @@ const Exchange = () => {
         const markPrice = (liveData && liveData.currentPrice) || currentPrice;
         let pnl = liveData ? liveData.profitAmount : null;
         if (pnl === null && markPrice && position.avgEntryPrice) {
-            pnl = unrealizedProfit(position.side, position.avgEntryPrice, Number(position.btcAmount), markPrice);
+            pnl = unrealizedProfit(position.side, position.avgEntryPrice, Number(position.quantity), markPrice);
         }
         let roe = liveData ? liveData.roe : null;
         if (roe === null && pnl !== null && position.margin > 0) roe = (pnl / position.margin) * 100;
@@ -182,12 +185,17 @@ const Exchange = () => {
     const stopLossPrice = position ? position.stopLossPrice : null;
     const chartLines = useMemo(
         () => [
-            { id: 'avg-entry-price', label: '평단가', price: avgEntryPrice, tone: 'entry' },
-            { id: 'liquidation-price', label: '청산가', price: liquidationPrice, tone: 'liquidation' },
-            { id: 'take-profit-price', label: '익절가', price: takeProfitPrice, tone: 'takeProfit' },
-            { id: 'stop-loss-price', label: '손절가', price: stopLossPrice, tone: 'stopLoss' },
+            { label: '평단가', price: avgEntryPrice, tone: 'entry' },
+            { label: '청산가', price: liquidationPrice, tone: 'liquidation' },
+            { label: '익절가', price: takeProfitPrice, tone: 'takeProfit' },
+            { label: '손절가', price: stopLossPrice, tone: 'stopLoss' },
         ],
         [avgEntryPrice, liquidationPrice, takeProfitPrice, stopLossPrice]
+    );
+
+    const pickPrice = useCallback(
+        (price) => setPickedPrice((prev) => ({ price, seq: prev ? prev.seq + 1 : 1 })),
+        []
     );
 
     const requireLogin = () => {
@@ -196,22 +204,17 @@ const Exchange = () => {
     };
 
     const saveTpSl = async (takeProfit, stopLoss) => {
-        const data = await request('/api/accounts/position/tp-sl', {
-            method: 'PUT',
-            body: { takeProfitPrice: takeProfit, stopLossPrice: stopLoss },
-            errorMessage: '익절·손절 설정 실패',
-        });
-        applyPosition(data);
+        applyPosition(await updateTpSl(market.symbol, takeProfit, stopLoss));
     };
 
     // 시장가 진입과 함께 입력한 익절·손절가를 건다. 설정은 두 값을 통째로 덮어쓰므로,
     // 입력하지 않은 쪽은 포지션에 이미 걸려 있던 값을 그대로 다시 보낸다.
     const applyEntryTpSl = async (takeProfit, stopLoss) => {
         const attempt = async () => {
-            const current = await request('/api/accounts/position', { errorMessage: '포지션 조회 실패' });
+            const current = await fetchPosition(market.symbol);
             await saveTpSl(
-                takeProfit || (current && current.takeProfitPrice) || null,
-                stopLoss || (current && current.stopLossPrice) || null
+                takeProfit || (current ? priceOrNull(current.takeProfitPrice) : null),
+                stopLoss || (current ? priceOrNull(current.stopLossPrice) : null)
             );
         };
         try {
@@ -234,19 +237,13 @@ const Exchange = () => {
     const submitEntry = async ({ side, type, price, amount, leverage, takeProfit, stopLoss }) => {
         const isLimit = type === 'limit';
         try {
-            await request(isLimit ? '/api/limit/orders/buy' : '/api/market/orders/buy', {
-                method: 'POST',
-                body: isLimit
-                    ? {
-                          price,
-                          btcPrice: String(currentPrice),
-                          orderPrice: amount,
-                          leverage,
-                          position: side,
-                          sellOrBuy: 'BUY',
-                      }
-                    : { orderPrice: amount, leverage, position: side, sellOrBuy: 'BUY' },
-                errorMessage: '주문 실패',
+            await placeEntryOrder({
+                symbol: market.symbol,
+                type,
+                side,
+                price,
+                margin: amount,
+                leverage,
             });
         } catch (error) {
             console.error('주문 오류:', error);
@@ -265,30 +262,29 @@ const Exchange = () => {
         return true;
     };
 
-    // 보유 포지션 청산(판매)
-    const submitClose = async ({ type, price, btcAmount }) => {
+    // 보유 포지션 종료
+    const submitClose = async ({ type, price, quantity }) => {
         const isLimit = type === 'limit';
         const side = position.side;
         try {
-            await request(isLimit ? '/api/limit/orders/sell' : '/api/market/orders/sell', {
-                method: 'POST',
-                body: isLimit
-                    ? { price, btcPrice: String(currentPrice), btcAmount, position: side, sellOrBuy: 'SELL' }
-                    : { btcAmount, position: side, sellOrBuy: 'SELL' },
-                errorMessage: '청산 주문 실패',
+            await placeCloseOrder({
+                symbol: market.symbol,
+                type,
+                price,
+                quantity,
             });
         } catch (error) {
-            console.error('청산 주문 오류:', error);
+            console.error('종료 주문 오류:', error);
             showToast(errorText(error), 'error');
-            // 판매 가능 수량이 바뀌었을 수 있으니 다시 조회한다.
+            // 종료 가능 수량이 바뀌었을 수 있으니 다시 조회한다.
             refresh();
             return false;
         }
 
         showToast(
             isLimit
-                ? `${SIDE_LABELS[side]} 포지션 지정가 청산 주문이 등록되었습니다.`
-                : `${SIDE_LABELS[side]} 포지션 시장가 청산이 실행되었습니다.`,
+                ? `${SIDE_LABELS[side]} 포지션 지정가 종료 주문이 등록되었습니다.`
+                : `${SIDE_LABELS[side]} 포지션을 시장가로 종료했습니다.`,
             'success'
         );
         refreshAfterOrder();
@@ -307,13 +303,9 @@ const Exchange = () => {
         return true;
     };
 
-    const cancelOrder = async (orderId) => {
+    const cancelPendingOrder = async (orderId) => {
         try {
-            await request('/api/limit/orders/cancel/orders', {
-                method: 'DELETE',
-                body: { orderId },
-                errorMessage: '주문 취소 실패',
-            });
+            await cancelOrder(orderId);
             showToast('주문이 취소되었습니다.', 'success');
         } catch (error) {
             console.error('주문 취소 오류:', error);
@@ -326,21 +318,27 @@ const Exchange = () => {
 
     return (
         <div className="exchange-page">
-            <TickerBar ticker={ticker} />
+            <TickerBar market={market} ticker={ticker} />
 
             <div className="exchange-grid">
                 <section className="exchange-chart exchange-panel" aria-label="차트">
-                    <PriceChart lines={chartLines} />
+                    <PriceChart market={market} lines={chartLines} />
+                </section>
+
+                <section className="exchange-book exchange-panel" aria-label="호가">
+                    <OrderBook market={market} ticker={ticker} onPickPrice={pickPrice} />
                 </section>
 
                 <aside className="exchange-order exchange-panel" aria-label="주문">
                     <OrderPanel
+                        market={market}
                         isLoggedIn={isLoggedIn}
                         balance={balance}
                         currentPrice={currentPrice}
-                        config={config}
+                        config={tradingConfig}
                         hasPosition={position !== null}
                         rechargeInfo={rechargeInfo}
+                        pickedPrice={pickedPrice}
                         onOpenRecharge={() => setShowRecharge(true)}
                         onSubmit={submitEntry}
                         onRequireLogin={requireLogin}
@@ -350,21 +348,23 @@ const Exchange = () => {
 
                 <section className="exchange-account exchange-panel" aria-label="내 거래 정보">
                     <AccountTabs
+                        market={market}
                         isLoggedIn={isLoggedIn}
                         position={positionView}
                         pendingOrders={pendingOrders}
                         recentTrades={recentTrades}
-                        warningRatio={config.liquidationWarningRatio}
+                        warningRatio={tradingConfig.liquidationWarningRatio}
                         socketStatus={socketStatus}
                         onClosePosition={setCloseType}
                         onEditTpSl={() => setShowTpSl(true)}
-                        onCancelOrder={cancelOrder}
+                        onCancelOrder={cancelPendingOrder}
                     />
                 </section>
             </div>
 
             {closeType && positionView && (
                 <ClosePositionModal
+                    market={market}
                     position={positionView}
                     initialType={closeType}
                     onSubmit={submitClose}
@@ -374,6 +374,7 @@ const Exchange = () => {
             )}
             {showTpSl && positionView && (
                 <TpSlModal
+                    market={market}
                     position={positionView}
                     onSubmit={submitTpSl}
                     onClose={() => setShowTpSl(false)}
@@ -390,6 +391,17 @@ const Exchange = () => {
             )}
         </div>
     );
+};
+
+// 거래 화면. 종목은 주소(/exchange/BTC)에서 정하고, 없거나 모르는 종목이면 기본 종목을 쓴다.
+// 종목이 바뀌면 화면 상태를 처음부터 다시 만든다.
+const Exchange = () => {
+    const { symbol } = useParams();
+    const { markets, defaultMarket } = useMarkets();
+    const requested = symbol ? symbol.toUpperCase() : null;
+    const market = markets.find((item) => item.symbol === requested) || defaultMarket;
+
+    return <TradingView key={market.symbol} market={market} />;
 };
 
 export default Exchange;

@@ -14,15 +14,26 @@ export const formatNumber = (value, maximumFractionDigits = 0) => {
     return number === null ? EMPTY : number.toLocaleString('ko-KR', { maximumFractionDigits });
 };
 
-export const formatWon = (value) => {
-    const text = formatNumber(value);
-    return text === EMPTY ? EMPTY : `${text} 원`;
+// 모의 화폐 단위. 실제 화폐로 오해받지 않도록 따로 이름을 붙였다.
+export const CURRENCY_NAME = '윈';
+export const CURRENCY_CODE = 'WIN';
+
+export const formatWin = (value, maximumFractionDigits = 0) => {
+    const text = formatNumber(value, maximumFractionDigits);
+    return text === EMPTY ? EMPTY : `${text} ${CURRENCY_NAME}`;
 };
 
-// BE는 BTC 수량을 소수 8자리까지 다룬다.
-export const formatBtc = (value) => {
+// 가격과 수량은 종목마다 정해진 소수 자릿수로 보여 준다. market은 markets.js의 종목 객체다.
+export const formatPrice = (value, market) => formatNumber(value, market.priceDecimals);
+
+export const formatQuantity = (value, market) => {
     const number = toNumber(value);
-    return number === null ? EMPTY : number.toFixed(8);
+    return number === null ? EMPTY : number.toFixed(market.quantityDecimals);
+};
+
+export const formatQuantityWithUnit = (value, market) => {
+    const text = formatQuantity(value, market);
+    return text === EMPTY ? EMPTY : `${text} ${market.symbol}`;
 };
 
 export const formatPercent = (value, digits = 2) => {

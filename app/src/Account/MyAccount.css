@@ -1,0 +1,267 @@
+/* 내 정보 화면 */
+.myinfo-page {
+    min-height: 100vh;
+    box-sizing: border-box;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: calc(var(--navbar-height) + 2rem) 1rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    color: var(--color-text);
+}
+
+.myinfo-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.myinfo-card {
+    padding: 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.myinfo-card h3 {
+    margin: 0 0 1rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.myinfo-state {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+.myinfo-state p {
+    margin: 0 0 1rem;
+}
+
+/* 프로필 사진 */
+.myinfo-photo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.myinfo-photo-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.myinfo-photo-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+/* 파일 고르기 창은 "사진 등록/변경" 버튼이 연다 */
+.myinfo-file {
+    display: none;
+}
+
+.myinfo-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.myinfo-list > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.myinfo-list dt {
+    flex: none;
+    color: var(--color-text-secondary);
+}
+
+.myinfo-list dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+/* 닉네임을 고치는 동안에는 이름표 아래에 입력칸을 둔다 */
+.myinfo-list > .myinfo-nickname-edit {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+}
+
+.myinfo-nickname-edit dt {
+    font-size: 0.85rem;
+}
+
+.myinfo-nickname-edit dd {
+    text-align: left;
+    font-weight: 400;
+}
+
+.myinfo-nickname-edit form {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.myinfo-nickname-edit input {
+    flex: 1;
+    min-width: 0;
+}
+
+.myinfo-link {
+    display: inline-block;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.myinfo-link:hover {
+    text-decoration: underline;
+}
+
+.myinfo-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.myinfo-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.myinfo-field label {
+    font-size: 0.85rem;
+    color: var(--color-text-label);
+}
+
+.myinfo-field input,
+.myinfo-nickname-edit input {
+    box-sizing: border-box;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    outline: none;
+    background: var(--color-input-bg);
+    color: var(--color-input-text);
+    font-size: 1rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.myinfo-field input:focus,
+.myinfo-nickname-edit input:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.myinfo-hint,
+.myinfo-text {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+}
+
+.myinfo-hint.error {
+    color: var(--color-error);
+}
+
+.myinfo-text {
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+}
+
+.myinfo-warning {
+    margin: 0;
+    padding: 0.7rem 0.8rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-short-tint);
+    color: var(--color-short);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.myinfo-button {
+    display: inline-block;
+    padding: 0.7rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.myinfo-button.small {
+    padding: 0.45rem 0.8rem;
+    font-size: 0.85rem;
+}
+
+.myinfo-button:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.myinfo-button:disabled {
+    background: var(--color-disabled);
+    color: var(--color-on-disabled);
+    cursor: not-allowed;
+}
+
+.myinfo-button.secondary,
+.myinfo-button.danger {
+    border-color: var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text);
+}
+
+.myinfo-button.danger {
+    border-color: var(--color-short);
+    color: var(--color-short);
+}
+
+.myinfo-button.secondary:hover:not(:disabled),
+.myinfo-button.danger:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+}
+
+.myinfo-button.secondary:disabled,
+.myinfo-button.text:disabled {
+    background: transparent;
+    color: var(--color-text-muted);
+}
+
+/* 글자만 있는 버튼: 닉네임 "변경", "사진 삭제" */
+.myinfo-button.text {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    background: transparent;
+    color: var(--color-accent);
+}
+
+.myinfo-button.text:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+}

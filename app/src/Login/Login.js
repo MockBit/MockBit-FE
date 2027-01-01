@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { apiUrl } from '../config';
 import './Login.css';
@@ -10,7 +10,12 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
   const { setIsLoggedIn } = useContext(AuthContext);
+  // 로그인이 필요한 동작을 하려다 온 경우, 로그인 뒤 보던 화면으로 돌아간다.
+  // 앱 안의 주소('/...')만 받는다.
+  const requested = location.state && location.state.from;
+  const from = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//') ? requested : '/';
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -29,7 +34,7 @@ const Login = () => {
       }
       
       setIsLoggedIn(true);
-      navigate('/');
+      navigate(from, { replace: true });
       window.location.reload();
     } catch (err) {
       // 서버에 닿지 못한 경우(네트워크 오류)는 따로 안내한다.

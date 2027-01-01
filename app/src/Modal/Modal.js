@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import './Modal.css';
 
 // 화면 가운데 뜨는 창. 바깥을 누르거나 Esc를 누르면 닫힌다.
 const Modal = ({ title, onClose, children }) => {

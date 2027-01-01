@@ -5,94 +5,172 @@
     left: 0;
     right: 0;
     z-index: 1000;
+    box-sizing: border-box;
     height: var(--navbar-height);
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 1rem;
-    padding: 0 1.25rem;
+    gap: 2rem;
+    padding: 0 1.5rem;
     border-bottom: 1px solid var(--color-border);
-    background-color: var(--color-bg);
+    background-color: var(--color-header);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
 }
 
 .logo {
     margin: 0;
-    font-size: 1.3rem;
-    font-weight: 600;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.logo a {
     color: var(--color-text);
-    cursor: pointer;
+    text-decoration: none;
 }
 
 .nav {
+    flex: 1;
     display: flex;
-    gap: 1.25rem;
     align-items: center;
+    gap: 0.25rem;
     white-space: nowrap;
 }
 
 .nav-link {
-    padding: 0;
-    text-decoration: none;
-    color: var(--color-text-secondary);
-    font-size: 0.9rem;
-    transition: color 0.3s ease;
-    background: none;
+    padding: 0.45rem 0.75rem;
     border: none;
-    cursor: pointer;
-}
-
-.nav-link:hover,
-.nav-link.active {
-    color: var(--color-text-strong);
-}
-
-.nav-link.active {
-    font-weight: 600;
-}
-
-.github-link {
-    display: flex;
+    border-radius: var(--radius-sm);
+    background: none;
     color: var(--color-text-secondary);
-    transition: color 0.3s ease;
+    font-size: 0.92rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
 }
 
-.github-link:hover {
+.nav-link:hover {
     color: var(--color-text-strong);
+    background: var(--color-surface);
 }
 
-.theme-toggle {
+.nav-link.active {
+    color: var(--color-text-strong);
+    font-weight: 700;
+}
+
+/* 넓은 화면에서는 계정 항목을 오른쪽(.nav-actions)에 두므로 메뉴 안의 것은 숨긴다 */
+.nav-account {
+    display: none;
+}
+
+.nav-actions {
     display: flex;
     align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+/* 아이콘 버튼: 테마 전환, 메뉴 열기 */
+.nav-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
     padding: 0;
-    background: none;
     border: none;
+    border-radius: var(--radius-full);
+    background: none;
     color: var(--color-text-secondary);
     cursor: pointer;
-    transition: color 0.3s ease;
+    transition: color 0.2s ease, background-color 0.2s ease;
 }
 
-.theme-toggle:hover {
+.nav-icon-button:hover {
     color: var(--color-text-strong);
+    background: var(--color-surface);
 }
 
-@media (max-width: 480px) {
+.menu-toggle {
+    display: none;
+}
+
+/* 내 프로필 사진: 누르면 내 정보로 간다 */
+.nav-avatar {
+    display: inline-flex;
+    border-radius: var(--radius-full);
+    box-shadow: 0 0 0 2px transparent;
+    transition: box-shadow 0.2s ease;
+}
+
+.nav-avatar:hover,
+.nav-avatar.active {
+    box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.nav-login {
+    padding: 0.45rem 1rem;
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s ease;
+}
+
+.nav-login:hover {
+    background: var(--color-primary-hover);
+}
+
+/* 좁은 화면: 메뉴를 버튼으로 접고, 누르면 내비게이션 아래로 펼친다 */
+@media (max-width: 720px) {
     .header {
-        padding: 0 0.75rem;
+        gap: 0.75rem;
+        padding: 0 0.75rem 0 1rem;
     }
 
-    .logo {
-        font-size: 1.1rem;
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    .nav-logout {
+        display: none;
     }
 
     .nav {
-        gap: 0.75rem;
-    }
-
-    .nav-link {
-        font-size: 0.8rem;
-    }
-
-    .github-link {
+        position: absolute;
+        top: var(--navbar-height);
+        left: 0;
+        right: 0;
         display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.15rem;
+        padding: 0.5rem 0.75rem 0.75rem;
+        border-bottom: 1px solid var(--color-border);
+        background: var(--color-card);
+        box-shadow: var(--shadow-md);
+    }
+
+    .header.menu-open .nav {
+        display: flex;
+    }
+
+    .nav .nav-link {
+        padding: 0.8rem 0.75rem;
+        font-size: 1rem;
+        text-align: left;
+    }
+
+    .nav-account {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        margin-top: 0.35rem;
+        padding-top: 0.35rem;
+        border-top: 1px solid var(--color-border);
     }
 }
