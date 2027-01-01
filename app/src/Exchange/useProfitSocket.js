@@ -6,11 +6,12 @@ const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000];
 
 // 손익·알림 웹소켓(/ws/profit). 로그인 쿠키로 사용자를 식별하므로 주소에 쿼리를 붙이지 않는다.
 // 메시지의 type이 "NOTIFICATION"이면 onNotification, 그 외(없는 경우 포함)는 onProfit으로 넘긴다.
+// 연결이 끊기거나 맺어지지 않을 때마다 onDisconnect, 끊겼다가 다시 이어지면 onReconnect를 부른다.
 // 돌려주는 값은 연결 상태: 'idle' | 'connecting' | 'open' | 'reconnecting'
-export const useProfitSocket = ({ enabled, onProfit, onNotification, onReconnect }) => {
+export const useProfitSocket = ({ enabled, onProfit, onNotification, onReconnect, onDisconnect }) => {
     const [status, setStatus] = useState('idle');
     const handlers = useRef({});
-    handlers.current = { onProfit, onNotification, onReconnect };
+    handlers.current = { onProfit, onNotification, onReconnect, onDisconnect };
 
     useEffect(() => {
         if (!enabled) {
@@ -56,6 +57,8 @@ export const useProfitSocket = ({ enabled, onProfit, onNotification, onReconnect
 
             socket.onclose = () => {
                 if (closed) return;
+                // 서버가 끊은 이유가 로그인 만료일 수 있으므로 알려 준다.
+                if (handlers.current.onDisconnect) handlers.current.onDisconnect();
                 const delay = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
                 attempt += 1;
                 setStatus('reconnecting');

@@ -1,0 +1,184 @@
+/* 건의하기 화면. 틀(쪽 너비, 카드, 버튼, 입력칸 이름표)은 내 정보 화면의 것을 같이 쓴다. */
+.suggestion-intro {
+    margin: -0.5rem 0 0.25rem;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+}
+
+/* 종류 고르기: 알약 모양 버튼 가운데 하나를 고른다 */
+.suggestion-categories {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.suggestion-categories legend {
+    margin-bottom: 0.45rem;
+    padding: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-label);
+}
+
+.suggestion-category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.suggestion-category {
+    position: relative;
+    display: inline-flex;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.suggestion-category:hover {
+    background: var(--color-surface-hover);
+}
+
+.suggestion-category.is-selected {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+.suggestion-category:focus-within {
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+/* 라디오 버튼은 보이지 않게 겹쳐 둔다 (키보드로는 그대로 고를 수 있다) */
+.suggestion-category input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.suggestion-page textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 8rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    outline: none;
+    background: var(--color-input-bg);
+    color: var(--color-input-text);
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.suggestion-page textarea:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.suggestion-page textarea[aria-invalid='true'] {
+    border-color: var(--color-short);
+}
+
+/* 글자 수: 입력칸 오른쪽 아래 */
+.suggestion-count {
+    margin: 0;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--color-text-muted);
+}
+
+.suggestion-count.error {
+    color: var(--color-short);
+}
+
+/* 내가 보낸 건의 */
+.suggestion-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.suggestion-list > li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.9rem 0;
+}
+
+.suggestion-list > li:first-child {
+    padding-top: 0;
+}
+
+.suggestion-list > li + li {
+    border-top: 1px solid var(--color-border);
+}
+
+.suggestion-item-head {
+    align-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.suggestion-item-head time {
+    margin-left: auto;
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+.suggestion-chip {
+    flex: none;
+    display: inline-block;
+    padding: 0.12rem 0.55rem;
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.suggestion-chip.is-new {
+    color: var(--color-text-muted);
+}
+
+.suggestion-chip.is-read {
+    background: var(--color-long-tint);
+    color: var(--color-long);
+}
+
+.suggestion-item-content {
+    margin: 0;
+    font-size: 0.93rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.suggestion-item-content.is-clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+}
+
+.suggestion-item-toggle {
+    margin: -0.2rem 0 0 -0.5rem;
+}

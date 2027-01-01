@@ -38,10 +38,18 @@
     text-align: left;
 }
 
-.signup-container .input-group label {
+.signup-container .input-group > label,
+.signup-container .input-label {
     font-size: 0.85rem;
     margin-bottom: 0.35rem;
     color: var(--color-text-label);
+}
+
+.signup-container .hint-text {
+    margin: 0.5rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
 }
 
 .signup-container .input-group input {

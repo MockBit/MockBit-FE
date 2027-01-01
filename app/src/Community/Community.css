@@ -1,4 +1,4 @@
-/* 커뮤니티: 피드, 글 카드, 글쓰기, 사용자 프로필, 팔로워 목록 */
+/* 커뮤니티: 피드, 글 카드, 글쓰기, 댓글, 사용자 프로필, 팔로워 목록, 신고, 이용 정지 안내 */
 .community-page {
     box-sizing: border-box;
     max-width: 680px;
@@ -9,7 +9,8 @@
 }
 
 .community-page *,
-.follow-list-body * {
+.follow-list-body *,
+.report-form * {
     box-sizing: border-box;
 }
 
@@ -278,7 +279,6 @@
     border-radius: var(--radius-lg);
     background: var(--color-card);
     box-shadow: var(--shadow-sm);
-    overflow: hidden;
 }
 
 .post-card {
@@ -289,8 +289,16 @@
     transition: background-color 0.15s ease;
 }
 
+/* 더보기 메뉴가 목록 밖으로 펼쳐질 수 있도록 목록을 자르지 않고, 맨 위·아래 카드의 모서리를 직접 둥글린다 */
+.post-card:first-child {
+    border-top-left-radius: calc(var(--radius-lg) - 1px);
+    border-top-right-radius: calc(var(--radius-lg) - 1px);
+}
+
 .post-card:last-child {
     border-bottom: none;
+    border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+    border-bottom-right-radius: calc(var(--radius-lg) - 1px);
 }
 
 .post-card:hover {
@@ -373,8 +381,14 @@
     color: var(--color-text-secondary);
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
+    text-decoration: none;
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.post-action:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
 
 .post-action:hover:not(:disabled) {
@@ -400,23 +414,88 @@
     background: var(--color-repost-soft);
 }
 
+.post-action.comment:hover {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+}
+
 .post-action.is-on {
     font-weight: 700;
 }
 
-.post-action.delete {
-    min-width: 0;
-    margin-left: auto;
-}
-
-.post-action.delete:hover,
 .post-action.danger {
     color: var(--color-short);
 }
 
-.post-action.delete:hover,
 .post-action.danger:hover:not(:disabled) {
     background: var(--color-short-tint);
+    color: var(--color-short);
+}
+
+/* ---- 더보기(⋯) 메뉴: 글·댓글의 삭제와 신고 ---- */
+.more-menu {
+    position: relative;
+    flex: none;
+    align-self: center;
+    margin-left: auto;
+}
+
+.more-menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    margin: -0.35rem -0.35rem -0.35rem 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.more-menu-button:hover,
+.more-menu-button[aria-expanded='true'] {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.more-menu-list {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    z-index: 30;
+    min-width: 7.5rem;
+    margin: 0;
+    padding: 0.3rem;
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-card);
+    box-shadow: var(--shadow-md);
+}
+
+.more-menu-list button {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.88rem;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.more-menu-list button:hover {
+    background: var(--color-surface-hover);
+}
+
+.more-menu-list button.danger {
     color: var(--color-short);
 }
 
@@ -545,6 +624,21 @@
     overflow-wrap: anywhere;
 }
 
+/* 팔로우 버튼과 더보기 메뉴 */
+.profile-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.profile-actions .more-menu {
+    margin-left: 0;
+}
+
+.profile-actions .more-menu-button {
+    margin: 0;
+}
+
 .profile-stats {
     margin: 0;
     padding: 0;
@@ -634,6 +728,71 @@
     flex: 1;
 }
 
+/* 글 목록 창 (내 정보의 "글" 버튼) */
+.post-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.post-list li + li {
+    border-top: 1px solid var(--color-border);
+}
+
+.post-list-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.7rem 0.5rem;
+    margin: 0 -0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.post-list-item:hover {
+    background: var(--color-surface-hover);
+}
+
+/* 글은 두 줄까지만 보여 준다 */
+.post-list-content {
+    margin: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.93rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.post-list-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.75rem;
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+}
+
+.post-list-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* 아이콘 옆의 이름은 화면 낭독기에만 들려 준다 */
+.post-list-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .me-chip {
     padding: 0.15rem 0.6rem;
     border-radius: var(--radius-full);
@@ -641,6 +800,349 @@
     color: var(--color-accent);
     font-size: 0.75rem;
     font-weight: 700;
+}
+
+/* ---- 댓글과 답글 (글 상세) ---- */
+.comment-section {
+    margin-top: 1.25rem;
+}
+
+.comment-title {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.comment-title span {
+    margin-left: 0.2rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+}
+
+.comment-list {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.comment-item {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.comment-item:last-child {
+    border-bottom: none;
+}
+
+.comment-row {
+    display: flex;
+    gap: 0.65rem;
+}
+
+.comment-row.is-reply {
+    margin-top: 0.75rem;
+}
+
+.comment-avatar {
+    flex: none;
+    height: 32px;
+    border-radius: var(--radius-full);
+}
+
+.comment-row.is-reply .comment-avatar {
+    height: 28px;
+}
+
+.comment-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.comment-content {
+    margin: 0.2rem 0 0.35rem;
+    font-size: 0.93rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--color-text-body);
+}
+
+.comment-row .post-action {
+    min-width: 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+}
+
+/* 답글은 댓글의 글자 시작선에 맞춰 들여 쓴다 (사진 32px + 간격) */
+.comment-replies {
+    margin-left: calc(32px + 0.65rem);
+}
+
+.comment-toggle {
+    margin-top: 0.35rem;
+    padding: 0.25rem 0;
+    border: none;
+    background: none;
+    color: var(--color-accent);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.comment-toggle:hover {
+    text-decoration: underline;
+}
+
+.comment-state {
+    margin: 0 0 0.75rem;
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+}
+
+.comment-replies .comment-state {
+    margin: 0.5rem 0 0;
+    padding: 0.4rem 0;
+    justify-content: flex-start;
+    border: none;
+    font-size: 0.85rem;
+}
+
+.comment-section > .load-more {
+    padding: 0 0 0.75rem;
+}
+
+.comment-replies .load-more {
+    align-items: flex-start;
+    padding-top: 0.6rem;
+}
+
+.comment-composer {
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.comment-composer:focus-within {
+    border-color: var(--color-accent);
+}
+
+.comment-composer.is-reply {
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    background: var(--color-surface-subtle);
+    box-shadow: none;
+}
+
+.comment-composer-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.comment-composer textarea {
+    display: block;
+    width: 100%;
+    min-height: 2.8rem;
+    padding: 0.25rem 0;
+    border: none;
+    outline: none;
+    resize: vertical;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.comment-composer textarea::placeholder {
+    color: var(--color-text-muted);
+}
+
+.comment-composer .composer-footer {
+    padding-top: 0.5rem;
+}
+
+.comment-composer-buttons {
+    display: inline-flex;
+    gap: 0.4rem;
+}
+
+.comment-composer-notice {
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+}
+
+.comment-composer-notice p {
+    margin: 0;
+}
+
+/* ---- 신고 창 ---- */
+.report-target {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+}
+
+.report-reasons {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border: none;
+}
+
+.report-reasons legend {
+    margin-bottom: 0.4rem;
+    padding: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-label);
+}
+
+.report-reasons label {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.report-reasons label:hover {
+    background: var(--color-surface-subtle);
+}
+
+.report-reasons label.is-selected {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+}
+
+.report-reasons input {
+    margin: 0;
+    accent-color: var(--color-accent);
+}
+
+.report-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.report-detail label {
+    font-size: 0.85rem;
+    color: var(--color-text-label);
+}
+
+.report-detail textarea {
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    outline: none;
+    resize: vertical;
+    background: var(--color-input-bg);
+    color: var(--color-input-text);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.report-detail textarea:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.report-detail .composer-count {
+    align-self: flex-end;
+}
+
+.report-state {
+    margin: 0;
+    padding: 1rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+}
+
+.report-state p {
+    margin: 0;
+}
+
+/* ---- 커뮤니티 이용 정지 안내 ---- */
+.suspension-banner {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    border: 1px solid var(--color-short);
+    border-radius: var(--radius-lg);
+    background: var(--color-short-tint);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--color-text);
+}
+
+.suspension-banner > svg {
+    flex: none;
+    margin-top: 0.1rem;
+    color: var(--color-short);
+}
+
+.suspension-banner strong {
+    display: block;
+    margin-bottom: 0.35rem;
+}
+
+.suspension-banner dl {
+    margin: 0 0 0.4rem;
+}
+
+.suspension-banner dl > div {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.suspension-banner dt {
+    flex: none;
+    color: var(--color-text-secondary);
+}
+
+.suspension-banner dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.suspension-banner p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
 }
 
 @media (max-width: 480px) {
@@ -654,8 +1156,19 @@
         gap: 0.9rem;
     }
 
-    .composer-guest {
+    .composer-guest,
+    .comment-composer-notice {
         flex-direction: column;
         align-items: flex-start;
     }
+
+    /* 좁은 화면에서는 답글을 덜 들여 쓴다 */
+    .comment-replies {
+        margin-left: 1.25rem;
+    }
+}
+
+/* 댓글의 시각은 링크가 아니다 */
+.comment-row time.post-time:hover {
+    text-decoration: none;
 }

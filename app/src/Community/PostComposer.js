@@ -2,18 +2,19 @@ import React, { useContext, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../Login/AuthContext';
 import Avatar from '../Profile/Avatar';
-import { useToast } from '../Toast/ToastContext';
 import { createPost } from '../api/community';
-import { errorText } from './errorText';
+import { useCommunityFailure, useSuspension } from './SuspensionContext';
 
 // 서버 규칙: 앞뒤 공백을 뺀 1~500자.
 export const POST_MAX_LENGTH = 500;
 
-// 글쓰기 칸. 로그아웃 상태에서는 로그인 안내를 보여 준다. 올린 글을 onCreate(글)로 알린다.
+// 글쓰기 칸. 로그아웃 상태에서는 로그인 안내를, 커뮤니티 이용이 정지된 동안에는 쓸 수 없다는 안내를 보여 준다.
+// 올린 글을 onCreate(글)로 알린다.
 const PostComposer = ({ onCreate }) => {
     const { isLoggedIn, profile } = useContext(AuthContext);
     const location = useLocation();
-    const showToast = useToast();
+    const { suspension } = useSuspension();
+    const notifyFailure = useCommunityFailure();
     const [content, setContent] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -32,6 +33,14 @@ const PostComposer = ({ onCreate }) => {
         );
     }
 
+    if (suspension) {
+        return (
+            <div className="composer composer-guest">
+                <p>커뮤니티 이용이 정지된 동안에는 글을 쓸 수 없습니다.</p>
+            </div>
+        );
+    }
+
     const length = content.trim().length;
     const tooLong = length > POST_MAX_LENGTH;
     const canSubmit = length > 0 && !tooLong && !submitting;
@@ -45,7 +54,7 @@ const PostComposer = ({ onCreate }) => {
             onCreate(post);
         } catch (error) {
             console.error('글 올리기 오류:', error);
-            showToast(errorText(error), 'error');
+            notifyFailure(error);
         } finally {
             setSubmitting(false);
         }

@@ -11,6 +11,7 @@ import {
     toProfitUpdate,
     updateTpSl,
 } from '../api/trading';
+import { checkSession } from '../api/users';
 import { subscribeUpbit } from './upbit';
 import { useProfitSocket } from './useProfitSocket';
 import { ORDER_SETTLE_DELAY_MS, useTradingAccount } from './useTradingAccount';
@@ -148,6 +149,8 @@ const TradingView = ({ market }) => {
         onProfit: handleProfit,
         onNotification: handleNotification,
         onReconnect: refresh,
+        // 다른 기기에서 비밀번호를 바꾸면 서버가 이 연결을 닫는다. 로그인이 만료됐는지 확인한다.
+        onDisconnect: checkSession,
     });
 
     // 연결이 끊긴 동안에는 마지막으로 받은 손익이 낡은 값이라 쓰지 않는다.

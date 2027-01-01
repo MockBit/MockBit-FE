@@ -42,21 +42,148 @@
     margin: 0 0 1rem;
 }
 
-/* 프로필 사진 */
+/* 프로필 맨 위: 프로필 사진과 글·팔로워·팔로잉 수 */
 .myinfo-photo {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 1.25rem;
     margin-bottom: 1.25rem;
     padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--color-border);
 }
 
-.myinfo-photo-actions {
+/* 프로필 사진: 마우스를 올리면 카메라 아이콘이 덮이고, 누르면 사진 변경 창이 뜬다 */
+.myinfo-avatar-button {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    cursor: pointer;
+}
+
+.myinfo-avatar-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background: rgba(0, 0, 0, 0.5);
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.myinfo-avatar-overlay svg {
+    width: 24px;
+    height: 24px;
+}
+
+.myinfo-avatar-button:hover .myinfo-avatar-overlay,
+.myinfo-avatar-button:focus-visible .myinfo-avatar-overlay {
+    opacity: 1;
+}
+
+/* 마우스가 없는 기기(터치)에서는 올려 볼 수 없으니, 사진 귀퉁이에 작은 카메라 표시를 늘 보여 준다 */
+@media (hover: none) {
+    .myinfo-avatar-overlay {
+        inset: auto 0 0 auto;
+        width: 1.75rem;
+        height: 1.75rem;
+        border: 1px solid var(--color-border-strong);
+        background: var(--color-card);
+        color: var(--color-text);
+        opacity: 1;
+    }
+
+    .myinfo-avatar-overlay svg {
+        width: 15px;
+        height: 15px;
+    }
+}
+
+/* 글·팔로워·팔로잉: 숫자 아래에 이름. 누르면 목록 창이 뜬다 */
+.myinfo-stats {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+}
+
+.myinfo-stat {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    min-width: 0;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.5rem 0.25rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.myinfo-stat:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+}
+
+.myinfo-stat:disabled {
+    cursor: default;
+}
+
+.myinfo-stat strong {
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.myinfo-stat span {
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+}
+
+.myinfo-stats-error {
+    margin: -0.5rem 0 1rem;
+}
+
+/* 프로필 사진 변경 창의 구역: 기본 프로필에서 고르기, 내 사진 올리기 */
+.myinfo-photo-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+}
+
+.myinfo-photo-section + .myinfo-photo-section {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.myinfo-photo-section h4 {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.myinfo-photo-section .avatar-picker,
+.myinfo-photo-section .avatar-color-field {
+    align-self: stretch;
+}
+
+.myinfo-photo-section .avatar-color-field {
+    margin-top: 0;
+}
+
+.myinfo-photo-section .myinfo-hint,
+.myinfo-photo-section .myinfo-state {
+    align-self: stretch;
+    margin: 0;
 }
 
 .myinfo-photo-buttons {
@@ -64,6 +191,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 0.5rem;
+}
+
+.myinfo-modal-close {
+    flex: 1;
 }
 
 /* 파일 고르기 창은 "사진 등록/변경" 버튼이 연다 */
@@ -143,6 +274,32 @@
     gap: 0.9rem;
 }
 
+/* 폼 아래의 버튼 줄: 실행 버튼이 남는 폭을 채우고, 취소는 글자 폭만큼 */
+.myinfo-form-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.myinfo-form-actions .myinfo-button:first-child {
+    flex: 1;
+}
+
+/* 화면 제목 위의 돌아가기 링크 (비밀번호 변경 화면 → 내 정보) */
+.myinfo-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.15rem;
+    margin-left: -0.2rem;
+    color: var(--color-text-secondary);
+    font-size: 0.88rem;
+    text-decoration: none;
+}
+
+.myinfo-back:hover {
+    color: var(--color-text-strong);
+}
+
 .myinfo-field {
     display: flex;
     flex-direction: column;
@@ -173,6 +330,57 @@
     box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
+/* 닉네임 입력칸과, 그 오른쪽 끝에 얹은 "닉네임 다시 생성" 버튼 */
+.myinfo-nickname-input {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+.myinfo-nickname-edit .myinfo-nickname-input input {
+    width: 100%;
+    padding-right: 2.6rem;
+}
+
+.myinfo-nickname-random {
+    position: absolute;
+    top: 50%;
+    right: 0.3rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+.myinfo-nickname-random:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    color: var(--color-text-strong);
+}
+
+.myinfo-nickname-random:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.myinfo-nickname-random .spinning {
+    animation: myinfo-spin 0.8s linear infinite;
+}
+
+@keyframes myinfo-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .myinfo-hint,
 .myinfo-text {
     margin: 0;
@@ -188,6 +396,21 @@
 .myinfo-text {
     margin-bottom: 1rem;
     font-size: 0.9rem;
+}
+
+/* 폼 안의 안내 문구 (폼이 줄 사이 간격을 잡는다) */
+.myinfo-text.myinfo-notice {
+    margin-bottom: 0;
+}
+
+.myinfo-muted {
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+/* 값 자리에 놓인 글자 버튼(팔로워·팔로잉 수)은 오른쪽 끝에 맞춘다 */
+.myinfo-list dd > .myinfo-button.text {
+    margin-right: -0.5rem;
 }
 
 .myinfo-warning {

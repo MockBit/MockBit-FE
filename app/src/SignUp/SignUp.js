@@ -5,7 +5,8 @@ import { RefreshCw } from 'lucide-react';
 import { apiUrl } from '../config';
 import { useToast } from '../Toast/ToastContext';
 import { isValidPassword } from '../Account/passwordRule';
-import { checkNickname, fetchRandomNickname } from '../api/users';
+import DefaultAvatarPicker from '../Profile/DefaultAvatarPicker';
+import { checkNickname, fetchDefaultProfileOptions, fetchRandomNickname } from '../api/users';
 import './SignUp.css';
 
 const Signup = () => {
@@ -20,6 +21,13 @@ const Signup = () => {
   const [showPasswordMessage, setShowPasswordMessage] = useState(false);
   const [showNicknameMessage, setShowNicknameMessage] = useState(false);
   const [generating, setGenerating] = useState(false);
+  // 기본 프로필 사진 목록([{ key, name, imageUrl }])과 고른 사진의 key.
+  // 목록을 받지 못하면 고르는 칸을 그리지 않고, 서버가 무작위로 정하게 둔다.
+  const [avatars, setAvatars] = useState([]);
+  const [avatarKey, setAvatarKey] = useState(null);
+  // 기본 프로필의 배경으로 고를 수 있는 색상([{ key, name, hex }])과 고른 색상의 key (null이면 사진의 기본 배경).
+  const [avatarColors, setAvatarColors] = useState([]);
+  const [avatarColor, setAvatarColor] = useState(null);
   // 사용자가 닉네임 칸을 직접 고쳤는지. 고친 뒤에는 자동 생성 결과로 덮어쓰지 않는다.
   const nicknameEdited = useRef(false);
   const navigate = useNavigate();
@@ -52,6 +60,22 @@ const Signup = () => {
   useEffect(() => {
     generateNickname({ quiet: true });
   }, [generateNickname]);
+
+  // 기본 프로필 사진을 받아 하나를 무작위로 골라 둔다.
+  useEffect(() => {
+    let cancelled = false;
+    fetchDefaultProfileOptions()
+      .then(({ images, colors }) => {
+        if (cancelled || images.length === 0) return;
+        setAvatars(images);
+        setAvatarColors(colors);
+        setAvatarKey(images[Math.floor(Math.random() * images.length)].key);
+      })
+      .catch((error) => console.error('기본 프로필 목록 조회 오류:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const validateUserid = async () => {
     if (userid.length < 8 || userid.length > 14) {
@@ -101,8 +125,15 @@ const Signup = () => {
       const response = await fetch(apiUrl('/api/users'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // 닉네임을 비웠으면 보내지 않는다 (서버가 만든다).
-        body: JSON.stringify({ userid, password, ...(trimmedNickname && { nickname: trimmedNickname }) }),
+        // 닉네임을 비웠거나 프로필 사진을 고르지 못했으면 보내지 않는다 (서버가 정한다).
+        body: JSON.stringify({
+          userid,
+          password,
+          ...(trimmedNickname && { nickname: trimmedNickname }),
+          ...(avatarKey && { profileImage: avatarKey }),
+          // 배경 색상은 프로필 사진과 함께 골랐을 때만 보낸다.
+          ...(avatarKey && avatarColor && { profileColor: avatarColor }),
+        }),
       });
 
       if (response.ok) {
@@ -216,7 +247,23 @@ const Signup = () => {
             )}
           </div>
 
-          <motion.button 
+          {avatars.length > 0 && (
+            <div className="input-group">
+              <span className="input-label">프로필 사진</span>
+              <DefaultAvatarPicker
+                images={avatars}
+                value={avatarKey}
+                onChange={setAvatarKey}
+                colors={avatarColors}
+                color={avatarColor}
+                onColorChange={setAvatarColor}
+                name="signup-avatar"
+              />
+              <p className="hint-text">가입한 뒤 내 정보에서 바꾸거나 직접 사진을 올릴 수 있습니다.</p>
+            </div>
+          )}
+
+          <motion.button
             className="signup-button"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}

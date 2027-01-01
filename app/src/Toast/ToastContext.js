@@ -10,23 +10,39 @@ const ToastContext = createContext(() => {});
 // type: 'info' | 'success' | 'warning' | 'error'
 export const ToastProvider = ({ children }) => {
     const [toasts, setToasts] = useState([]);
+    // 지금 떠 있는 알림. 화면이 다시 그려지기 전에 이어서 온 알림도 비교할 수 있도록 state와 함께 바로 고친다.
+    const visible = useRef([]);
     const nextId = useRef(1);
     const timers = useRef(new Map());
 
-    const dismiss = useCallback((id) => {
-        clearTimeout(timers.current.get(id));
-        timers.current.delete(id);
-        setToasts((prev) => prev.filter((toast) => toast.id !== id));
+    const commit = useCallback((next) => {
+        visible.current = next;
+        setToasts(next);
     }, []);
+
+    const dismiss = useCallback(
+        (id) => {
+            clearTimeout(timers.current.get(id));
+            timers.current.delete(id);
+            commit(visible.current.filter((toast) => toast.id !== id));
+        },
+        [commit]
+    );
 
     const showToast = useCallback(
         (message, type = 'info') => {
+            const text = String(message);
+            // 같은 문구의 실패 안내가 이미 떠 있으면 하나 더 띄우지 않는다
+            // (여러 요청이 같은 이유로 한꺼번에 실패했을 때, 예: 로그인 만료).
+            const isFailure = type === 'error' || type === 'warning';
+            if (isFailure && visible.current.some((toast) => toast.message === text)) return;
+
             const id = nextId.current;
             nextId.current += 1;
-            setToasts((prev) => [...prev, { id, message: String(message), type }].slice(-MAX_TOASTS));
+            commit([...visible.current, { id, message: text, type }].slice(-MAX_TOASTS));
             timers.current.set(id, setTimeout(() => dismiss(id), DURATION_MS[type] || DURATION_MS.info));
         },
-        [dismiss]
+        [commit, dismiss]
     );
 
     useEffect(() => {

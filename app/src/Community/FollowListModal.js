@@ -7,10 +7,11 @@ import FollowButton from './FollowButton';
 import LoadMore from './LoadMore';
 import usePagedList from './usePagedList';
 import { errorText } from './errorText';
+import './Community.css';
 
 const userKey = (user) => user.userId;
 
-// 팔로워·팔로잉 목록. kind는 아래 KINDS의 키.
+// 팔로워·팔로잉 목록 (커뮤니티 프로필, 내 정보). kind는 아래 KINDS의 키.
 const KINDS = {
     followers: { title: '팔로워', fetch: fetchFollowers, emptyText: '아직 팔로워가 없습니다.' },
     following: { title: '팔로잉', fetch: fetchFollowing, emptyText: '아직 팔로우한 사용자가 없습니다.' },

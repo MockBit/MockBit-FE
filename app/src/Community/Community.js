@@ -4,6 +4,7 @@ import { AuthContext } from '../Login/AuthContext';
 import { fetchFeed } from '../api/community';
 import PostComposer from './PostComposer';
 import PostList from './PostList';
+import { SuspensionBanner } from './SuspensionContext';
 import usePagedList from './usePagedList';
 import { DEFAULT_FEED, DEFAULT_SORT, FEEDS, SORTS, pickOption } from './feedOptions';
 import './Community.css';
@@ -59,6 +60,7 @@ const Community = () => {
             <h2 className="community-title">커뮤니티</h2>
             <p className="community-note">모의투자 이야기를 나누는 곳입니다. 글은 누구나 읽을 수 있습니다.</p>
 
+            <SuspensionBanner />
             <PostComposer onCreate={handleCreate} />
 
             <div className="community-toolbar">

@@ -9,7 +9,7 @@ const TARGET_Y_TICKS = 4;
 const X_LABEL_SPACING = 90;
 
 // 눈금 간격을 1, 2, 5 × 10ⁿ 꼴의 깔끔한 수로 맞춘다.
-const niceStep = (span, count) => {
+export const niceStep = (span, count) => {
     const raw = span / count;
     const power = 10 ** Math.floor(Math.log10(raw));
     const normalized = raw / power;
@@ -32,7 +32,7 @@ const buildYAxis = (values) => {
 };
 
 // 축 눈금 글자. 한 축에서는 한 가지 단위만 쓴다: 1억 이상이면 억, 1만 이상이면 만, 그보다 작으면 그대로.
-const tickFormatter = (ticks) => {
+export const tickFormatter = (ticks) => {
     const largest = Math.max(...ticks.map(Math.abs));
     const unit = largest >= 1e8 ? { size: 1e8, label: '억' } : largest >= 1e4 ? { size: 1e4, label: '만' } : null;
     return (value) => {

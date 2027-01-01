@@ -1,13 +1,15 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AuthContext } from '../Login/AuthContext';
 import { fetchPost } from '../api/community';
+import CommentSection from './CommentSection';
 import PostCard from './PostCard';
+import { SuspensionBanner } from './SuspensionContext';
 import { errorText } from './errorText';
 import './Community.css';
 
-// 글 한 건만 보는 화면: /community/posts/:postId (글의 시각을 누르면 온다)
+// 글 상세: /community/posts/:postId (글의 시각이나 댓글 수를 누르면 온다). 글 아래에 댓글이 이어진다.
 const PostDetail = () => {
     const { postId } = useParams();
     const navigate = useNavigate();
@@ -15,6 +17,7 @@ const PostDetail = () => {
     // { status: 'loading' | 'ready' | 'error', post, error }
     const [state, setState] = useState({ status: 'loading', post: null, error: null });
     const [retryCount, setRetryCount] = useState(0);
+    const commentInput = useRef(null);
 
     useEffect(() => {
         if (!authChecked) return undefined;
@@ -42,14 +45,38 @@ const PostDetail = () => {
                 <ArrowLeft size={16} /> 커뮤니티
             </Link>
 
+            <SuspensionBanner />
+
             {state.status === 'ready' ? (
-                <div className="post-list">
-                    <PostCard
-                        post={state.post}
-                        onChange={(post) => setState({ status: 'ready', post, error: null })}
-                        onDelete={() => navigate('/community')}
+                <>
+                    <div className="post-list">
+                        <PostCard
+                            post={state.post}
+                            // 댓글 수는 이 화면이 따로 고치므로, 글 카드가 알려 온 값으로 덮어쓰지 않는다.
+                            onChange={(post) =>
+                                setState((prev) => ({
+                                    ...prev,
+                                    post: { ...post, commentCount: prev.post.commentCount },
+                                }))
+                            }
+                            onDelete={() => navigate('/community')}
+                            onCommentClick={() => {
+                                if (commentInput.current) commentInput.current.focus();
+                            }}
+                        />
+                    </div>
+                    <CommentSection
+                        postId={state.post.id}
+                        count={state.post.commentCount ?? 0}
+                        inputRef={commentInput}
+                        onCountChange={(delta) =>
+                            setState((prev) => ({
+                                ...prev,
+                                post: { ...prev.post, commentCount: Math.max(0, (prev.post.commentCount ?? 0) + delta) },
+                            }))
+                        }
                     />
-                </div>
+                </>
             ) : (
                 <div className="community-state" role={state.status === 'error' ? 'alert' : undefined}>
                     {state.status === 'loading' ? (

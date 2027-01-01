@@ -2,11 +2,15 @@ import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AuthContext } from '../Login/AuthContext';
+import useRequireLogin from '../Login/useRequireLogin';
 import Avatar from '../Profile/Avatar';
 import { fetchCommunityProfile, fetchUserPosts, fetchUserReposts } from '../api/community';
 import FollowButton from './FollowButton';
 import FollowListModal from './FollowListModal';
+import MoreMenu from './MoreMenu';
 import PostList from './PostList';
+import ReportModal from './ReportModal';
+import { SuspensionBanner } from './SuspensionContext';
 import usePagedList from './usePagedList';
 import { errorText } from './errorText';
 import './Community.css';
@@ -22,12 +26,14 @@ const TABS = [
 // 사용자 프로필: /community/users/:userId
 const UserProfile = ({ userId }) => {
     const { authChecked } = useContext(AuthContext);
+    const requireLogin = useRequireLogin();
     // { status: 'loading' | 'ready' | 'error', data, error }
     const [profile, setProfile] = useState({ status: 'loading', data: null, error: null });
     const [retryCount, setRetryCount] = useState(0);
     const [tab, setTab] = useState(TABS[0].value);
     // 열려 있는 목록 창: 'followers' | 'following' | null
     const [listKind, setListKind] = useState(null);
+    const [reporting, setReporting] = useState(false);
     const activeTab = TABS.find((item) => item.value === tab);
 
     useEffect(() => {
@@ -98,6 +104,7 @@ const UserProfile = ({ userId }) => {
     return (
         <div className="community-page">
             {backLink}
+            <SuspensionBanner />
 
             <section className="profile-card" aria-label={`${user.nickname} 프로필`}>
                 <Avatar user={user} size={72} label={`${user.nickname} 프로필 사진`} />
@@ -109,12 +116,25 @@ const UserProfile = ({ userId }) => {
                                 프로필 수정
                             </Link>
                         ) : (
-                            <FollowButton
-                                userId={user.userId}
-                                nickname={user.nickname}
-                                following={user.following}
-                                onChange={(result) => patchProfile(() => result)}
-                            />
+                            <span className="profile-actions">
+                                <FollowButton
+                                    userId={user.userId}
+                                    nickname={user.nickname}
+                                    following={user.following}
+                                    onChange={(result) => patchProfile(() => result)}
+                                />
+                                <MoreMenu
+                                    label="프로필 더보기"
+                                    items={[
+                                        {
+                                            label: '신고',
+                                            onSelect: () => {
+                                                if (requireLogin()) setReporting(true);
+                                            },
+                                        },
+                                    ]}
+                                />
+                            </span>
                         )}
                     </div>
                     <ul className="profile-stats">
@@ -160,6 +180,13 @@ const UserProfile = ({ userId }) => {
                     if (tab === 'posts') patchProfile((data) => ({ postCount: Math.max(0, data.postCount - 1) }));
                 }}
             />
+
+            {reporting && (
+                <ReportModal
+                    target={{ type: 'USER', id: user.userId, summary: `${user.nickname}님을 신고합니다.` }}
+                    onClose={() => setReporting(false)}
+                />
+            )}
 
             {listKind && (
                 <FollowListModal

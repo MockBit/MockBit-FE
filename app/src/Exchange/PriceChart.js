@@ -3,7 +3,7 @@ import { init, dispose, LoadDataType } from 'klinecharts';
 import { ThemeContext } from '../Theme/ThemeContext';
 import { CANDLE_PAGE_SIZE, DAY_UNIT, fetchCandles, subscribeUpbit } from './upbit';
 import { mergeTrade } from './candles';
-import { showPriceLines } from './priceLineOverlay';
+import { refreshPriceLineRange, showPriceLines } from './priceLineOverlay';
 
 const CHART_ELEMENT_ID = 'kline-chart';
 
@@ -47,7 +47,10 @@ const PriceChart = ({ market, lines }) => {
 
         fetchCandles(upbitCode, timeframe)
             .then((candles) => {
-                if (!disposed) chartInstance.applyNewData(candles, candles.length === CANDLE_PAGE_SIZE);
+                if (disposed) return;
+                chartInstance.applyNewData(candles, candles.length === CANDLE_PAGE_SIZE);
+                // 캔들이 들어왔으니 가격선이 보이도록 축 범위를 맞춘다.
+                refreshPriceLineRange(chartInstance);
             })
             .catch((error) => console.error('차트 데이터 오류:', error));
 
@@ -77,7 +80,9 @@ const PriceChart = ({ market, lines }) => {
                 { timestamp: trade.trade_timestamp, price: trade.trade_price, volume: trade.trade_volume },
                 timeframe
             );
-            if (candle) chartInstance.updateData(candle);
+            if (!candle) return;
+            chartInstance.updateData(candle);
+            refreshPriceLineRange(chartInstance);
         });
 
         // 창 크기나 화면 배치가 바뀌면 차트도 그 크기에 맞춘다.
