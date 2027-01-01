@@ -11,6 +11,9 @@ const ORDER_TYPE_LABELS = { MARKET: '시장가', LIMIT: '지정가', TAKE_PROFIT
 export const tradeSideLabel = (trade) =>
     trade.orderType === 'LIQUIDATION' ? '강제 청산' : SIDE_LABELS[trade.sellOrBuy] || EMPTY;
 
+// 강제 청산은 다른 기록 사이에서 바로 눈에 띄도록 붉은 굵은 글씨로 쓴다.
+export const tradeSideClass = (trade) => (trade.orderType === 'LIQUIDATION' ? 'text-liquidation' : '');
+
 // 유형: 시장가 / 지정가 / 익절 / 손절. 강제 청산과 예전 기록(null)은 "-".
 export const tradeTypeLabel = (trade) => ORDER_TYPE_LABELS[trade.orderType] || EMPTY;
 

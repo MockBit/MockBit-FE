@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useMarkets } from '../Market/MarketContext';
 import { EMPTY, formatDateTime, formatPrice, formatQuantity, formatWin, hasValue, profitClass, withSign } from '../format';
-import { positionClass, positionLabel, tradeSideLabel, tradeTypeLabel } from '../History/tradeFormat';
+import { positionClass, positionLabel, tradeSideClass, tradeSideLabel, tradeTypeLabel } from '../History/tradeFormat';
 
 // 내 최근 체결 기록(최신 10건). 전체는 투자내역 화면에서 본다.
 // 종목이 하나면 수량 열 제목에 단위를 적고, 둘 이상이면 종목 열을 따로 보여 준다.
@@ -35,7 +35,7 @@ const RecentTradesTable = ({ trades }) => {
                                 <tr key={trade.id}>
                                     <td className="col-text">{formatDateTime(trade.executedAt)}</td>
                                     {showSymbol && <td className="col-text">{market.symbol}</td>}
-                                    <td className="col-text">{tradeSideLabel(trade)}</td>
+                                    <td className={`col-text ${tradeSideClass(trade)}`}>{tradeSideLabel(trade)}</td>
                                     <td className={`col-text ${positionClass(trade.position)}`}>
                                         {positionLabel(trade.position)}
                                     </td>

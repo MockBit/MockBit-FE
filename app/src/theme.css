@@ -187,7 +187,7 @@ a {
     background: var(--color-accent-soft);
 }
 
-/* 여러 화면이 같이 쓰는 글자색: 수익/손실, 롱/숏, 주의 */
+/* 여러 화면이 같이 쓰는 글자색: 수익/손실, 롱/숏, 주의, 강제 청산 */
 .text-profit,
 .text-long {
     color: var(--color-long);
@@ -200,4 +200,10 @@ a {
 
 .text-warning {
     color: var(--color-warning);
+}
+
+/* 매매 기록의 "강제 청산": 손실과 같은 붉은색에 굵은 글씨 */
+.text-liquidation {
+    color: var(--color-short);
+    font-weight: 700;
 }

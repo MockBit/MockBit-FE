@@ -4,7 +4,7 @@ import { AuthContext } from '../Login/AuthContext';
 import { useMarkets } from '../Market/MarketContext';
 import { fetchTradeHistory } from '../api/trading';
 import { EMPTY, formatDateTime, formatQuantity, formatWin, hasValue, profitClass, withSign } from '../format';
-import { positionClass, positionLabel, tradeSideLabel, tradeTypeLabel } from './tradeFormat';
+import { positionClass, positionLabel, tradeSideClass, tradeSideLabel, tradeTypeLabel } from './tradeFormat';
 import TradeStats from './TradeStats';
 import './TradeHistory.css';
 
@@ -117,7 +117,7 @@ const TradeHistory = () => {
                             <tr key={trade.id}>
                                 <td className="col-text">{formatDateTime(trade.executedAt)}</td>
                                 {showSymbol && <td className="col-text">{market.symbol}</td>}
-                                <td className="col-text">{tradeSideLabel(trade)}</td>
+                                <td className={`col-text ${tradeSideClass(trade)}`}>{tradeSideLabel(trade)}</td>
                                 <td className={`col-text ${positionClass(trade.position)}`}>
                                     {positionLabel(trade.position)}
                                 </td>
