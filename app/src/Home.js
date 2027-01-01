@@ -7,15 +7,6 @@ import { useMarkets } from './Market/MarketContext';
 import { CURRENCY_CODE, formatWin, profitClass, withSign } from './format';
 import './Home.css';
 
-const FEATURES = [
-  { title: '실시간 시세', description: '업비트의 실제 체결가로 차트와 손익이 움직입니다.' },
-  { title: '롱 · 숏 레버리지', description: '지정가와 시장가로 진입하고, 익절·손절가를 걸어 둘 수 있습니다.' },
-  { title: '수수료 없는 모의 자금', description: '예수금이 부족하면 광고를 보고 충전해 다시 도전하세요.' },
-  { title: '랭킹', description: '일간·주간·월간 수익률과 수익 금액으로 순위를 겨룹니다.' },
-  { title: '커뮤니티', description: '매매 이야기를 나누고, 눈여겨본 투자자를 팔로우하세요.' },
-  { title: '투자내역 · 통계', description: '거래 기록과 손익 통계로 내 매매를 돌아봅니다.' },
-];
-
 const Home = () => {
   const navigate = useNavigate();
   // 홈에는 기본 종목의 시세를 보여 준다.
@@ -87,15 +78,6 @@ const Home = () => {
             </span>
           )}
         </motion.div>
-
-        <ul className="feature-list">
-          {FEATURES.map((feature) => (
-            <li key={feature.title}>
-              <strong>{feature.title}</strong>
-              <span>{feature.description}</span>
-            </li>
-          ))}
-        </ul>
       </main>
     </div>
   );
