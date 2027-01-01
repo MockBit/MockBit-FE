@@ -1,8 +1,10 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { init, dispose, LoadDataType } from 'klinecharts';
 import { ThemeContext } from '../Theme/ThemeContext';
-import { CANDLE_PAGE_SIZE, DAY_UNIT, fetchCandles, subscribeUpbit } from './upbit';
+import { errorText } from '../Community/errorText';
+import { DAY_UNIT, fetchCandles, isRetryableMarketError } from '../api/markets';
 import { mergeTrade } from './candles';
+import { onMarketReconnect, subscribeMarket } from './marketSocket';
 import { refreshPriceLineRange, showPriceLines } from './priceLineOverlay';
 
 const CHART_ELEMENT_ID = 'kline-chart';
@@ -18,6 +20,12 @@ const TIMEFRAMES = [
 ];
 const DEFAULT_TIMEFRAME = '15';
 
+// 처음 캔들을 받지 못했을 때 다시 시도하는 간격. 실패할 때마다 두 배로 늘리고 MAX에서 멈춘다.
+const RETRY_FIRST_DELAY_MS = 2000;
+const RETRY_MAX_DELAY_MS = 30000;
+// 이전 캔들을 받지 못한 뒤에는 이만큼 쉬었다가 다시 받는다 (차트를 끄는 동안 요청이 줄줄이 나가지 않도록).
+const OLDER_RETRY_GAP_MS = 3000;
+
 // 가격선 모양. 이름표 글자가 흰색이라 두 테마 모두 흰 글자가 읽히는 색을 쓴다.
 // 색은 포지션 카드와 맞춘다(청산가는 주의 색, 손절가는 손실 색). 청산가만 실선이고 나머지는 점선이다.
 const LINE_STYLES = {
@@ -32,10 +40,12 @@ const PriceChart = ({ market, lines }) => {
     const { theme } = useContext(ThemeContext);
     const [chart, setChart] = useState(null);
     const [timeframe, setTimeframe] = useState(DEFAULT_TIMEFRAME);
+    // 캔들을 받지 못했을 때 차트 위에 보여 줄 안내. 문제가 없으면 빈 문자열.
+    const [notice, setNotice] = useState('');
     const themeRef = useRef(theme);
     themeRef.current = theme;
 
-    const { upbitCode, priceDecimals } = market;
+    const { symbol, priceDecimals } = market;
 
     // 차트 생성, 캔들 조회, 실시간 체결 구독. 종목이나 시간 단위가 바뀌면 통째로 다시 만든다.
     useEffect(() => {
@@ -44,45 +54,98 @@ const PriceChart = ({ market, lines }) => {
         chartInstance.setPriceVolumePrecision(priceDecimals, 4);
         setChart(chartInstance);
         let disposed = false;
+        let retryTimer = null;
+        let attempt = 0;
+        setNotice('');
 
-        fetchCandles(upbitCode, timeframe)
-            .then((candles) => {
-                if (disposed) return;
-                chartInstance.applyNewData(candles, candles.length === CANDLE_PAGE_SIZE);
-                // 캔들이 들어왔으니 가격선이 보이도록 축 범위를 맞춘다.
-                refreshPriceLineRange(chartInstance);
-            })
-            .catch((error) => console.error('차트 데이터 오류:', error));
+        const loadCandles = () => {
+            fetchCandles(symbol, timeframe)
+                .then(({ candles, hasMore }) => {
+                    if (disposed) return;
+                    chartInstance.applyNewData(candles, hasMore);
+                    // 캔들이 들어왔으니 가격선이 보이도록 축 범위를 맞춘다.
+                    refreshPriceLineRange(chartInstance);
+                    setNotice('');
+                })
+                .catch((error) => {
+                    console.error('차트 데이터 오류:', error);
+                    if (disposed) return;
+                    // 종목이나 요청이 잘못된 경우는 다시 해도 같으니 서버 문구만 보여 준다.
+                    if (!isRetryableMarketError(error)) {
+                        setNotice(errorText(error));
+                        return;
+                    }
+                    // 서버가 잠시 시세를 받아오지 못한 경우 등: 간격을 늘려 가며 다시 시도한다.
+                    setNotice('차트 데이터를 불러오지 못했습니다. 다시 시도하는 중입니다...');
+                    retryTimer = setTimeout(loadCandles, Math.min(RETRY_FIRST_DELAY_MS * 2 ** attempt, RETRY_MAX_DELAY_MS));
+                    attempt += 1;
+                });
+        };
+        loadCandles();
 
         // 차트를 왼쪽 끝까지 넘기면 그보다 이전 캔들을 이어서 불러온다.
+        let olderBlockedUntil = 0;
         chartInstance.setLoadDataCallback(async ({ type, data, callback }) => {
             if (type !== LoadDataType.Forward || !data) {
                 callback([], false);
                 return;
             }
+            // 방금 실패했으면 잠시 쉰다. "더 있음"으로 남겨 두어 조금 뒤에 다시 넘기면 불러온다.
+            if (Date.now() < olderBlockedUntil) {
+                callback([], true);
+                return;
+            }
             try {
-                const older = await fetchCandles(upbitCode, timeframe, data.timestamp);
-                if (!disposed) callback(older, older.length === CANDLE_PAGE_SIZE);
+                const older = await fetchCandles(symbol, timeframe, data.timestamp);
+                if (!disposed) callback(older.candles, older.hasMore);
             } catch (error) {
                 console.error('추가 차트 데이터 오류:', error);
-                if (!disposed) callback([], false);
+                if (disposed) return;
+                // 잠시 뒤 다시 해 볼 만한 실패면 "더 있음"으로 남겨, 차트를 다시 왼쪽으로 넘길 때 또 불러오게 한다.
+                const retryable = isRetryableMarketError(error);
+                if (retryable) olderBlockedUntil = Date.now() + OLDER_RETRY_GAP_MS;
+                callback([], retryable);
             }
         });
 
-        const tradeSocket = subscribeUpbit('trade', upbitCode, (trade) => {
-            // 구독 직후에 오는 스냅샷은 이미 캔들에 들어 있는 체결이라 건너뛴다.
-            if (disposed || trade.stream_type === 'SNAPSHOT') return;
+        // 서버는 구독한 뒤의 체결만 보내므로 받은 체결을 그대로 마지막 캔들에 더한다.
+        const tradeSubscription = subscribeMarket(symbol, 'trade', (trade) => {
+            if (disposed) return;
 
             const dataList = chartInstance.getDataList();
             if (dataList.length === 0) return;
             const candle = mergeTrade(
                 dataList[dataList.length - 1],
-                { timestamp: trade.trade_timestamp, price: trade.trade_price, volume: trade.trade_volume },
+                { timestamp: trade.timestamp, price: trade.price, volume: trade.volume },
                 timeframe
             );
             if (!candle) return;
             chartInstance.updateData(candle);
             refreshPriceLineRange(chartInstance);
+        });
+
+        // 시세 연결이 끊겼다가 다시 이어지면, 끊긴 동안의 체결이 빠졌으니 최근 캔들을 다시 받아 메운다.
+        const stopWatchingReconnect = onMarketReconnect(async () => {
+            try {
+                const { candles, hasMore } = await fetchCandles(symbol, timeframe);
+                if (disposed || candles.length === 0) return;
+                const dataList = chartInstance.getDataList();
+                // 처음 캔들을 아직 받지 못했으면 그쪽(loadCandles)이 채운다.
+                if (dataList.length === 0) return;
+                const lastTimestamp = dataList[dataList.length - 1].timestamp;
+                if (candles[0].timestamp > lastTimestamp) {
+                    // 오래 끊겨서 새로 받은 구간이 갖고 있던 캔들과 이어지지 않으면 통째로 바꾼다.
+                    chartInstance.applyNewData(candles, hasMore);
+                } else {
+                    // 마지막 캔들은 서버 값으로 바꾸고, 그 뒤의 빠진 캔들을 차례로 잇는다.
+                    candles
+                        .filter((candle) => candle.timestamp >= lastTimestamp)
+                        .forEach((candle) => chartInstance.updateData(candle));
+                }
+                refreshPriceLineRange(chartInstance);
+            } catch (error) {
+                console.error('끊긴 구간의 차트 데이터 오류:', error);
+            }
         });
 
         // 창 크기나 화면 배치가 바뀌면 차트도 그 크기에 맞춘다.
@@ -92,11 +155,13 @@ const PriceChart = ({ market, lines }) => {
 
         return () => {
             disposed = true;
+            clearTimeout(retryTimer);
             resizeObserver.disconnect();
-            tradeSocket.close();
+            tradeSubscription.close();
+            stopWatchingReconnect();
             dispose(CHART_ELEMENT_ID);
         };
-    }, [timeframe, upbitCode, priceDecimals]);
+    }, [timeframe, symbol, priceDecimals]);
 
     useEffect(() => {
         if (chart) chart.setStyles(theme);
@@ -130,6 +195,11 @@ const PriceChart = ({ market, lines }) => {
                         </button>
                     ))}
                 </div>
+                {notice && (
+                    <span className="chart-notice" role="status">
+                        {notice}
+                    </span>
+                )}
             </div>
             <div id={CHART_ELEMENT_ID} className="kline-chart"></div>
         </div>

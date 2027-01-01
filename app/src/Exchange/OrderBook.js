@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CURRENCY_CODE, EMPTY, formatPrice, profitClass } from '../format';
-import { subscribeUpbit } from './upbit';
+import { subscribeMarket } from './marketSocket';
 
 // 한쪽에 보여 주는 호가 단계 수. 화면이 좁으면 CSS가 현재가에 가까운 단계만 남긴다.
 const LEVELS = 10;
@@ -8,14 +8,12 @@ const LEVELS = 10;
 const UPDATE_INTERVAL_MS = 300;
 const SIZE_DECIMALS = 3;
 
-// 업비트 orderbook 메시지를 { asks, bids }로 바꾼다. 둘 다 현재가에 가까운 단계부터 [{ price, size }].
-const toBook = (message) => {
-    const units = (message.orderbook_units || []).slice(0, LEVELS);
-    return {
-        asks: units.map((unit) => ({ price: unit.ask_price, size: unit.ask_size })),
-        bids: units.map((unit) => ({ price: unit.bid_price, size: unit.bid_size })),
-    };
-};
+const toLevels = (levels) =>
+    (Array.isArray(levels) ? levels : []).slice(0, LEVELS).map((level) => ({ price: level.price, size: level.size }));
+
+// 서버의 orderbook 메시지를 { asks, bids }로 바꾼다. 둘 다 현재가에 가까운 단계부터 [{ price, size }]이고,
+// 서버가 준 단계 가운데 LEVELS단계까지만 쓴다.
+const toBook = (message) => ({ asks: toLevels(message.asks), bids: toLevels(message.bids) });
 
 const BookSide = ({ side, label, levels, maxSize, market, onPickPrice }) => (
     <div className={`orderbook-side ${side}`} role="group" aria-label={label}>
@@ -44,7 +42,7 @@ const BookSide = ({ side, label, levels, maxSize, market, onPickPrice }) => (
     </div>
 );
 
-// market 종목의 호가창. 업비트 호가(매도·매수 각 LEVELS단계)를 보여 주고, 행을 누르면 onPickPrice(가격)를 부른다.
+// market 종목의 호가창. 서버가 주는 호가(매도·매수 각 LEVELS단계)를 보여 주고, 행을 누르면 onPickPrice(가격)를 부른다.
 // ticker는 거래 화면의 시세({ price, changeRate })이며 가운데에 현재가로 보여 준다.
 const OrderBook = ({ market, ticker, onPickPrice }) => {
     const [book, setBook] = useState(null);
@@ -53,7 +51,7 @@ const OrderBook = ({ market, ticker, onPickPrice }) => {
         setBook(null);
         let latest = null;
         let timer = null;
-        const socket = subscribeUpbit('orderbook', market.upbitCode, (message) => {
+        const socket = subscribeMarket(market.symbol, 'orderbook', (message) => {
             latest = message;
             if (timer !== null) return;
             timer = setTimeout(() => {
@@ -65,7 +63,7 @@ const OrderBook = ({ market, ticker, onPickPrice }) => {
             socket.close();
             clearTimeout(timer);
         };
-    }, [market.upbitCode]);
+    }, [market.symbol]);
 
     // 잔량 막대는 보이는 단계 중 가장 큰 잔량을 100%로 잡는다.
     const maxSize = book ? Math.max(...book.asks.concat(book.bids).map((level) => level.size), 0) || 1 : 1;

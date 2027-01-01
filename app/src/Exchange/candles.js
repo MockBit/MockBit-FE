@@ -3,7 +3,7 @@
 // unit은 분 단위 문자열('1', '30', '60', 일봉은 '1440').
 const intervalMs = (unit) => Number(unit) * 60 * 1000;
 
-// 주어진 시각이 속한 캔들의 시작 시각. 업비트 캔들은 UTC 기준으로 나뉜다 (일봉은 KST 09:00 시작).
+// 주어진 시각이 속한 캔들의 시작 시각. 캔들은 UTC 기준으로 나뉜다 (일봉은 KST 09:00 시작).
 export const candleStart = (timestamp, unit) => {
     const interval = intervalMs(unit);
     return Math.floor(timestamp / interval) * interval;

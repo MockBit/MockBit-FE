@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, MessagesSquare } from 'lucide-react';
-import { subscribeUpbit } from './Exchange/upbit';
+import { subscribeMarket } from './Exchange/marketSocket';
 import { useMarkets } from './Market/MarketContext';
 import { CURRENCY_CODE, formatWin, profitClass, withSign } from './format';
 import './Home.css';
@@ -11,15 +11,15 @@ const Home = () => {
   const navigate = useNavigate();
   // 홈에는 기본 종목의 시세를 보여 준다.
   const { defaultMarket: market } = useMarkets();
-  // 업비트 시세: { price, changeRate }
+  // 실시간 시세: { price, changeRate }
   const [ticker, setTicker] = useState(null);
 
   useEffect(() => {
-    const ws = subscribeUpbit('ticker', market.upbitCode, (data) => {
-      setTicker({ price: data.trade_price, changeRate: data.signed_change_rate });
+    const subscription = subscribeMarket(market.symbol, 'ticker', (data) => {
+      setTicker({ price: data.price, changeRate: data.changeRate });
     });
-    return () => ws.close();
-  }, [market.upbitCode]);
+    return () => subscription.close();
+  }, [market.symbol]);
 
   return (
     <div className="container">

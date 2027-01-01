@@ -12,7 +12,7 @@ import {
     updateTpSl,
 } from '../api/trading';
 import { checkSession } from '../api/users';
-import { subscribeUpbit } from './upbit';
+import { subscribeMarket } from './marketSocket';
 import { useProfitSocket } from './useProfitSocket';
 import { ORDER_SETTLE_DELAY_MS, useTradingAccount } from './useTradingAccount';
 import { SIDE_LABELS, unrealizedProfit } from './tradingMath';
@@ -71,7 +71,7 @@ const TradingView = ({ market }) => {
         applyPosition,
     } = useTradingAccount(isLoggedIn, market.symbol);
 
-    // 업비트 시세: { price, changeRate, changePrice, high, low, tradeValue24h }
+    // 실시간 시세: { price, changeRate, changePrice, high, low, tradeValue24h }
     const [ticker, setTicker] = useState(null);
     // 웹소켓으로 받은 실시간 손익: { side, profitAmount, roe, marginRatio, currentPrice }
     const [live, setLive] = useState(null);
@@ -86,14 +86,14 @@ const TradingView = ({ market }) => {
     useEffect(() => {
         let latest = null;
         let timer = null;
-        const socket = subscribeUpbit('ticker', market.upbitCode, (message) => {
+        const socket = subscribeMarket(market.symbol, 'ticker', (message) => {
             latest = {
-                price: message.trade_price,
-                changeRate: message.signed_change_rate,
-                changePrice: message.signed_change_price,
-                high: message.high_price,
-                low: message.low_price,
-                tradeValue24h: message.acc_trade_price_24h,
+                price: message.price,
+                changeRate: message.changeRate,
+                changePrice: message.changePrice,
+                high: message.high,
+                low: message.low,
+                tradeValue24h: message.tradeValue24h,
             };
             if (timer !== null) return;
             timer = setTimeout(() => {
@@ -105,7 +105,7 @@ const TradingView = ({ market }) => {
             socket.close();
             clearTimeout(timer);
         };
-    }, [market.upbitCode]);
+    }, [market.symbol]);
 
     const handleProfit = useCallback(
         (data) => {

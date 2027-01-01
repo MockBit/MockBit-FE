@@ -127,8 +127,17 @@
 
 .chart-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 0.25rem 0.75rem;
     padding-bottom: 0.5rem;
+}
+
+/* 캔들을 받지 못했을 때의 안내 */
+.chart-notice {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
 }
 
 .timeframe-selector {

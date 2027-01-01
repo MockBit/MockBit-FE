@@ -18,7 +18,7 @@ const TickerItem = ({ label, value, className = '' }) => (
     </div>
 );
 
-// market 종목의 상단 시세 바. 값은 업비트 ticker 그대로다 (전일 대비는 전일 종가 기준, 고가·저가는 당일 기준).
+// market 종목의 상단 시세 바. 값은 서버가 주는 시세(ticker) 그대로다 (전일 대비는 전일 종가 기준, 고가·저가는 당일 기준).
 const TickerBar = ({ market, ticker }) => {
     const tone = ticker ? profitClass(ticker.changeRate) : '';
     const change = ticker
