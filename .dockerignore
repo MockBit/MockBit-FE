@@ -1,0 +1,5 @@
+# 이미지에 들어가는 것은 Caddyfile과 빌드된 화면 파일(app/build)뿐이다.
+# 나머지(node_modules, 소스, .git)는 빌드 컨텍스트에 올리지 않는다.
+*
+!Caddyfile
+!app/build

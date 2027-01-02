@@ -1,0 +1,34 @@
+# MockBit 화면 서버. 빌드된 화면 파일(/srv)을 내주고, /api와 /ws는 백엔드로 넘긴다.
+# 그래서 브라우저에서는 화면과 API가 같은 출처가 된다.
+#
+# 환경 변수
+#   SITE_ADDRESS      받을 주소. 도메인만 적으면(예: mockbit.example.com) HTTPS 인증서를 자동으로 발급받고,
+#                     ":80"처럼 포트만 적으면 인증서 없이 HTTP로 받는다. 없으면 ":80".
+#   BACKEND_UPSTREAM  백엔드 주소. 없으면 be:8080.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# 백엔드의 HTTP API는 모두 /api 아래, 웹소켓은 /ws 아래에 있다.
+	@backend path /api/* /ws/*
+	handle @backend {
+		reverse_proxy {$BACKEND_UPSTREAM:be:8080}
+	}
+
+	# 빌드할 때마다 이름에 해시가 붙는 파일: 내용이 바뀌면 이름도 바뀌므로 길게 캐시한다.
+	# 없는 파일은 화면(index.html)으로 돌리지 않고 404로 답한다.
+	handle /static/* {
+		root * /srv
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# 그 밖의 화면 파일. 없는 경로(/exchange 등)는 index.html을 내주어 화면 쪽 라우터가 처리한다.
+	# 새로 배포한 화면이 바로 보이도록 캐시한 것을 쓰기 전에 매번 서버에 확인하게 한다.
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

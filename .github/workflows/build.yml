@@ -1,0 +1,128 @@
+# 화면을 빌드해 이미지를 만들고 GHCR에 올린다. 서버에 반영하는 일은 MockBit-BE 저장소의 배포 워크플로가 맡는다.
+#
+# 올라가는 이미지: ghcr.io/<소문자로 바꾼 owner/repo>:latest, :sha-<커밋 앞 7자> (linux/amd64, linux/arm64)
+# 백엔드 주소는 빌드에 넣지 않는다 (REACT_APP_API_BASE_URL을 주지 않으면 화면은 자기를 내준 곳과 같은 출처로 요청한다).
+name: 이미지 빌드
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+# 연달아 push하면 앞선 빌드는 멈춘다 (늦게 끝난 이전 커밋이 latest를 덮어쓰지 않도록).
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: 의존성 설치
+        working-directory: app
+        run: npm ci
+
+      - name: 테스트
+        working-directory: app
+        run: npm test
+
+      # Actions에서는 CI=true라서 ESLint 경고가 하나라도 있으면 빌드가 실패한다.
+      - name: 화면 빌드
+        working-directory: app
+        run: npm run build
+
+      - name: 이미지 이름과 태그 정하기
+        id: image
+        run: |
+          # GHCR의 이미지 이름은 소문자여야 한다 (MockBit/MockBit-FE → mockbit/mockbit-fe).
+          echo "name=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+          echo "sha=$(echo "$GITHUB_SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      # 올리기 전에 이미지를 이 러너에서 한 번 띄워 본다. 실패하면 이미지는 올라가지 않는다.
+      - name: 확인용 이미지 만들기
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: mockbit-fe:check
+
+      - name: 이미지 확인
+        run: |
+          set -euo pipefail
+          url=http://localhost:8081
+          # 백엔드는 띄우지 않는다. 닿지 않는 주소를 주어, /api와 /ws가 화면이 아니라 백엔드로 넘어가는지만 본다.
+          docker run -d --name fe-check -p 8081:80 -e SITE_ADDRESS=:80 -e BACKEND_UPSTREAM=127.0.0.1:9 mockbit-fe:check
+
+          status() { curl -s -o /dev/null -w '%{http_code}' "$url$1"; }
+          body() { curl -s "$url$1"; }
+          cache() { curl -s -o /dev/null -D - "$url$1" | tr -d '\r' | awk 'tolower($1) == "cache-control:" { sub(/^[^:]*: */, ""); print }'; }
+          fail() {
+            echo "::error::이미지 확인 실패: $1"
+            docker logs fe-check || true
+            exit 1
+          }
+
+          for attempt in $(seq 1 30); do
+            if [ "$(status /)" = 200 ]; then break; fi
+            sleep 1
+          done
+
+          [ "$(status /)" = 200 ] || fail "/ 의 응답이 200이 아님 ($(status /))"
+          index=$(body /)
+          case "$index" in
+            *'id="root"'*) ;;
+            *) fail "/ 의 내용이 화면(index.html)이 아님" ;;
+          esac
+          [ "$(cache /)" = "no-cache" ] || fail "/ 의 Cache-Control이 no-cache가 아님 ($(cache /))"
+
+          # 없는 경로는 화면 쪽 라우터가 처리하도록 index.html을 내준다.
+          [ "$(status /exchange)" = 200 ] || fail "/exchange 의 응답이 200이 아님 ($(status /exchange))"
+          [ "$(body /exchange)" = "$index" ] || fail "/exchange 의 내용이 index.html과 다름"
+
+          # 이름에 해시가 붙는 파일은 길게 캐시하고, 없는 파일은 404.
+          main_js=$(jq -r '.files["main.js"]' app/build/asset-manifest.json)
+          [ "$(status "$main_js")" = 200 ] || fail "$main_js 의 응답이 200이 아님 ($(status "$main_js"))"
+          case "$(cache "$main_js")" in
+            *immutable*) ;;
+            *) fail "$main_js 의 Cache-Control에 immutable이 없음 ($(cache "$main_js"))" ;;
+          esac
+          [ "$(status /static/js/missing.js)" = 404 ] || fail "없는 정적 파일의 응답이 404가 아님 ($(status /static/js/missing.js))"
+
+          # 백엔드가 없으므로 502가 와야 한다 (200이면 화면 파일로 잘못 답한 것).
+          [ "$(status /api/markets)" = 502 ] || fail "/api 가 백엔드로 넘어가지 않음 ($(status /api/markets))"
+          [ "$(status /ws/market)" = 502 ] || fail "/ws 가 백엔드로 넘어가지 않음 ($(status /ws/market))"
+
+          echo "이미지 확인 통과"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Dockerfile에 RUN이 없어서 arm64 이미지도 에뮬레이션(QEMU) 없이 만들어진다.
+      - name: 이미지 올리기
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:sha-${{ steps.image.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
