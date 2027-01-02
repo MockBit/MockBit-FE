@@ -140,30 +140,178 @@
     color: var(--color-text-secondary);
 }
 
-.timeframe-selector {
-    display: flex;
-    gap: 0.25rem;
-    flex-wrap: wrap;
+/* 차트 시간 간격: 고정한 간격 바 + 펼침 메뉴(패널) */
+.interval-menu {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
 }
 
-.timeframe-selector button {
+.interval-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* 좁은 화면에서 간격이 다 들어가지 않으면 이 부분만 가로로 넘기고, 펼침 버튼은 항상 보인다. */
+.interval-list {
+    position: relative;
+    display: flex;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.interval-list::-webkit-scrollbar {
+    display: none;
+}
+
+.interval-list button,
+.interval-toggle {
+    flex: none;
     padding: 0.3rem 0.65rem;
     border: none;
     border-radius: 4px;
     background: transparent;
     color: var(--color-text-secondary);
     font-size: 0.8rem;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.timeframe-selector button:hover {
+.interval-toggle {
+    display: flex;
+    align-items: center;
+    padding: 0.3rem 0.35rem;
+}
+
+.interval-list button:hover,
+.interval-toggle:hover,
+.interval-toggle[aria-expanded='true'] {
     background: var(--color-surface-hover);
 }
 
-.timeframe-selector button.active {
+.interval-list button.active {
     background: var(--color-surface);
     color: var(--color-text-strong);
     font-weight: 600;
+}
+
+/* 넘기는 영역이 포커스 테두리를 자르지 않도록 안쪽에 그린다. */
+.interval-list button:focus-visible {
+    outline-offset: -2px;
+}
+
+/* 펼침 메뉴: 차트 위에 뜬다(차트 안의 "+" 버튼보다 위). 좁은 화면에서도 화면 밖으로 나가지 않는다. */
+.interval-panel {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    z-index: 40;
+    box-sizing: border-box;
+    width: min(19rem, calc(100vw - 3.25rem));
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-card);
+    box-shadow: var(--shadow-md);
+}
+
+.interval-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 1.6rem;
+    margin-bottom: 0.35rem;
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+}
+
+.interval-chips + .interval-panel-head {
+    margin-top: 0.75rem;
+}
+
+.interval-edit {
+    padding: 0.2rem 0.4rem;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-accent);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.interval-edit:hover {
+    background: var(--color-accent-soft);
+}
+
+.interval-chips {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.interval-chip {
+    position: relative;
+    padding: 0.4rem 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-body);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.interval-chip:hover {
+    background: var(--color-surface-hover);
+}
+
+.interval-chip.active {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+/* 편집 중 마지막으로 남은 고정 간격: 뺄 수 없다. */
+.interval-chip[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 편집 중 간격 오른쪽 위에 붙는 "−"(고정 해제) / "+"(고정) 표시 */
+.interval-chip-badge {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.3rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--color-text-secondary);
+    color: var(--color-card);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1rem;
+    text-align: center;
+}
+
+.interval-empty {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+}
+
+@media (pointer: coarse) {
+    .interval-list button,
+    .interval-toggle {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    .interval-chip {
+        padding: 0.6rem 0;
+    }
 }
 
 .kline-chart {

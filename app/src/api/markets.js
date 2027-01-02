@@ -2,15 +2,18 @@ import { request } from './client';
 
 // 시세 조회 API (/api/markets/**). 로그인 없이 쓴다. 실시간 시세는 Exchange/marketSocket.js가 받는다.
 
-// 일봉을 뜻하는 단위 값. 그 외에는 분 단위 숫자 문자열이다 ('1', '5', '15', '30', '60', '240').
+// 캔들 단위 값. 분봉은 분 단위 숫자 문자열이고('1', '3', '5', '10', '15', '30', '60', '240'),
+// 일봉은 '1440', 주봉은 'week', 월봉은 'month'다.
 export const DAY_UNIT = '1440';
+export const WEEK_UNIT = 'week';
+export const MONTH_UNIT = 'month';
 // 한 번에 가져오는 캔들 수 (서버가 주는 최대치).
 export const CANDLE_PAGE_SIZE = 200;
 
 const isCandle = (item) =>
     item && ['timestamp', 'open', 'high', 'low', 'close'].every((field) => Number.isFinite(item[field]));
 
-// symbol 종목(예: 'BTC')의 캔들을 오래된 순으로 가져온다.
+// symbol 종목(예: 'BTC')의 캔들을 오래된 순으로 가져온다. unit은 위의 캔들 단위 값이다.
 // before(캔들 시작 시각, ms)를 주면 그 시각보다 앞에서 시작한 캔들만 온다.
 // 돌려주는 값: { candles: [{ timestamp(캔들 시작 시각, ms), open, high, low, close, volume }], hasMore }
 // hasMore는 더 이전 캔들이 있을 수 있는지다.

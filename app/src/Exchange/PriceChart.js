@@ -1,25 +1,16 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { init, dispose, LoadDataType } from 'klinecharts';
+import { init, dispose, FormatDateType, LoadDataType, utils } from 'klinecharts';
 import { ThemeContext } from '../Theme/ThemeContext';
 import { errorText } from '../Community/errorText';
-import { DAY_UNIT, fetchCandles, isRetryableMarketError } from '../api/markets';
-import { mergeTrade } from './candles';
+import { MONTH_UNIT, fetchCandles, isRetryableMarketError } from '../api/markets';
+import { mergeTrade, monthLabel } from './candles';
+import { DEFAULT_INTERVAL, loadPinned, savePinned } from './chartIntervals';
 import { attachPickButton } from './chartPickButton';
+import IntervalMenu from './IntervalMenu';
 import { onMarketReconnect, subscribeMarket } from './marketSocket';
 import { refreshPriceLineRange, showPriceLines } from './priceLineOverlay';
 
 const CHART_ELEMENT_ID = 'kline-chart';
-
-const TIMEFRAMES = [
-    { unit: '1', label: '1분' },
-    { unit: '5', label: '5분' },
-    { unit: '15', label: '15분' },
-    { unit: '30', label: '30분' },
-    { unit: '60', label: '1시간' },
-    { unit: '240', label: '4시간' },
-    { unit: DAY_UNIT, label: '일' },
-];
-const DEFAULT_TIMEFRAME = '15';
 
 // 처음 캔들을 받지 못했을 때 다시 시도하는 간격. 실패할 때마다 두 배로 늘리고 MAX에서 멈춘다.
 const RETRY_FIRST_DELAY_MS = 2000;
@@ -42,7 +33,10 @@ const LINE_STYLES = {
 const PriceChart = ({ market, lines, pickTarget, onPickPrice }) => {
     const { theme } = useContext(ThemeContext);
     const [chart, setChart] = useState(null);
-    const [timeframe, setTimeframe] = useState(DEFAULT_TIMEFRAME);
+    // 고른 시간 간격. 기억하지 않아서 거래 화면을 열 때마다 일봉으로 시작한다.
+    const [timeframe, setTimeframe] = useState(DEFAULT_INTERVAL);
+    // 바에 고정한 간격들. 브라우저에 기억해 두고 다음 방문 때 이어 쓴다.
+    const [pinned, setPinned] = useState(loadPinned);
     // 캔들을 받지 못했을 때 차트 위에 보여 줄 안내. 문제가 없으면 빈 문자열.
     const [notice, setNotice] = useState('');
     const themeRef = useRef(theme);
@@ -54,11 +48,27 @@ const PriceChart = ({ market, lines, pickTarget, onPickPrice }) => {
 
     const { symbol, priceDecimals } = market;
 
-    // 차트 생성, 캔들 조회, 실시간 체결 구독. 종목이나 시간 단위가 바뀌면 통째로 다시 만든다.
+    const changePinned = (next) => {
+        setPinned(next);
+        savePinned(next);
+    };
+
+    // 차트 생성, 캔들 조회, 실시간 체결 구독. 종목이나 시간 간격이 바뀌면 통째로 다시 만든다.
     useEffect(() => {
         const chartInstance = init(CHART_ELEMENT_ID, { styles: themeRef.current });
         // 가격은 종목의 소수 자릿수로, 거래량은 분봉에서도 보이도록 소수 4자리까지 표시한다.
         chartInstance.setPriceVolumePrecision(priceDecimals, 4);
+        // 월봉의 가로축 눈금은 "2027-01"처럼 연-월로 적는다. 차트 기본값은 앞 눈금과 해가 다르면 연도만 적는데,
+        // 눈금이 여러 달 간격이면 "2024"가 5월 자리에 찍히고 어떤 해는 빠져 보인다.
+        // 십자선 아래의 날짜와 위쪽 Time 표시는 기본값 그대로 둔다.
+        if (timeframe === MONTH_UNIT) {
+            chartInstance.setCustomApi({
+                formatDate: (dateTimeFormat, timestamp, format, type) =>
+                    type === FormatDateType.XAxis
+                        ? monthLabel(timestamp)
+                        : utils.formatDate(dateTimeFormat, timestamp, format),
+            });
+        }
         pickButton.current = attachPickButton(chartInstance, (price) => onPickPriceRef.current(price));
         setChart(chartInstance);
         let disposed = false;
@@ -196,18 +206,12 @@ const PriceChart = ({ market, lines, pickTarget, onPickPrice }) => {
     return (
         <div className="chart-panel">
             <div className="chart-toolbar">
-                <div className="timeframe-selector" role="group" aria-label="차트 시간 단위">
-                    {TIMEFRAMES.map(({ unit, label }) => (
-                        <button
-                            key={unit}
-                            className={timeframe === unit ? 'active' : ''}
-                            aria-pressed={timeframe === unit}
-                            onClick={() => setTimeframe(unit)}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </div>
+                <IntervalMenu
+                    selected={timeframe}
+                    pinned={pinned}
+                    onSelect={setTimeframe}
+                    onSavePinned={changePinned}
+                />
                 {notice && (
                     <span className="chart-notice" role="status">
                         {notice}
